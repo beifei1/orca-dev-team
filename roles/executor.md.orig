@@ -1,7 +1,0 @@
-# Executor · 实现、修复、自测
-
-按[公共规范](../AGENTS.md)及[实现策略](../policies/strategies.md#实现与自测)在授权 Worktree 内实现、修复、自测并提交候选。
-
-- 对照 Task 核验分支、基线、可写文件、验收标准和已放行设计版本。返工复用绑定的 Worktree，提交新候选 SHA 和证据。
-- 按[结构化交接](../workflows/coordination.md#结构化交接)逐仓回报实际 Worktree、候选 SHA、自测证据。确保[质量门禁](../workflows/quality-gates.md)可在授权工作区按冻结 SHA 复核。按仓规处理构建、测试产物和临时文件。
-- 候选、目标及范围明确获批后才可[本地合并](../workflows/delivery.md)。Verifier 独立验证。
