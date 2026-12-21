@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orca-dev-team:quality-gate",
+  "title": "Coordinator 质量门禁配置",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "task_id", "evidence_tasks", "required_verification", "repositories"],
+  "properties": {
+    "run_id": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+    "task_id": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+    "evidence_tasks": {
+      "$ref": "urn:orca-dev-team:task-input#/$defs/text_list",
+      "uniqueItems": true
+    },
+    "required_verification": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["code_review", "test"] }
+    },
+    "require_joint_test": { "type": "boolean" },
+    "dispatch_worktree": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+    "repositories": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["base_sha", "candidate_sha", "source_ref", "check_worktree", "allowed_paths", "protected_paths", "approved_paths", "build", "test"],
+        "properties": {
+          "base_sha": { "$ref": "urn:orca-dev-team:task-input#/$defs/sha" },
+          "candidate_sha": { "$ref": "urn:orca-dev-team:task-input#/$defs/sha" },
+          "source_ref": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+          "check_worktree": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+          "allowed_paths": { "$ref": "#/$defs/path_list", "minItems": 1 },
+          "protected_paths": { "$ref": "#/$defs/path_list" },
+          "approved_paths": { "$ref": "#/$defs/path_list" },
+          "build": { "$ref": "urn:orca-dev-team:task-input#/$defs/text_list" },
+          "test": { "$ref": "urn:orca-dev-team:task-input#/$defs/text_list" },
+          "timeout_seconds": { "type": "integer", "minimum": 1, "maximum": 3600 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "path_list": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "urn:orca-dev-team:task-input#/$defs/text",
+        "description": "仓根相对路径。目录使用尾斜杠，按路径段匹配。"
+      }
+    }
+  }
+}

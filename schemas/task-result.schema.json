@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orca-dev-team:task-result",
+  "title": "Orca 研发 worker_done 校验视图",
+  "description": "校验器从原生信封、原 Task spec 和 JSON 正文组装视图。Worker 只编写 body。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "taskId", "dispatchId", "execution_status", "task_type", "locked_revision", "body"],
+  "properties": {
+    "run_id": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+    "taskId": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+    "dispatchId": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+    "execution_status": { "enum": ["succeeded", "failed"], "description": "取自原生 payload.outcome" },
+    "task_type": { "$ref": "urn:orca-dev-team:task-input#/$defs/task_type" },
+    "locked_revision": { "type": "boolean", "description": "原 Task spec 是否携带 revision_id" },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "evidence"],
+      "properties": {
+        "summary": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+        "verdict": { "enum": ["PASS", "FAIL", "BLOCKED", "已确认", "未复现", "待补充"] },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reference", "observation"],
+            "properties": {
+              "reference": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+              "observation": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" }
+            }
+          }
+        },
+        "blocking_reason": { "$ref": "urn:orca-dev-team:task-input#/$defs/text" },
+        "unverified": { "$ref": "urn:orca-dev-team:task-input#/$defs/text_list" },
+        "revision_id": { "$ref": "urn:orca-dev-team:task-input#/$defs/revision_id" },
+        "repositories": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "urn:orca-dev-team:task-input#/$defs/repository",
+            "properties": {
+              "merged_head_sha": { "$ref": "urn:orca-dev-team:task-input#/$defs/sha" }
+            },
+            "unevaluatedProperties": false
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "execution_status": { "const": "succeeded" } } },
+      "then": {
+        "properties": {
+          "body": { "properties": { "blocking_reason": { "not": {} }, "evidence": { "minItems": 1 } } }
+        },
+        "allOf": [
+          {
+            "if": {
+              "anyOf": [
+                { "properties": { "task_type": { "enum": ["design", "design_review"] } } },
+                { "properties": { "locked_revision": { "const": true } } }
+              ]
+            },
+            "then": { "properties": { "body": { "required": ["revision_id"] } } }
+          },
+          {
+            "if": { "properties": { "task_type": { "enum": ["implementation", "fix", "code_review", "test", "merge"] } } },
+            "then": {
+              "properties": {
+                "body": {
+                  "required": ["repositories"],
+                  "properties": { "repositories": { "items": { "required": ["candidate_sha"] } } }
+                }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "task_type": { "enum": ["implementation", "fix", "merge"] } } },
+            "then": {
+              "properties": {
+                "body": { "properties": { "repositories": { "items": { "required": ["worktree_id"] } } } }
+              }
+            }
+          },
+          {
+            "if": { "properties": { "task_type": { "const": "merge" } } },
+            "then": {
+              "properties": {
+                "body": {
+                  "properties": { "repositories": { "items": { "required": ["target_branch", "target_head_sha", "merged_head_sha"] } } }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "else": { "properties": { "body": { "required": ["blocking_reason"] } } }
+    },
+    {
+      "if": { "properties": { "task_type": { "enum": ["design_review", "plan_review", "code_review", "test"] } } },
+      "then": {
+        "properties": { "body": { "required": ["verdict"] } },
+        "if": { "properties": { "execution_status": { "const": "succeeded" } } },
+        "then": { "properties": { "body": { "properties": { "verdict": { "enum": ["PASS", "FAIL"] } } } } },
+        "else": { "properties": { "body": { "properties": { "verdict": { "const": "BLOCKED" } } } } }
+      },
+      "else": {
+        "if": { "properties": { "task_type": { "const": "investigation" }, "execution_status": { "const": "succeeded" } } },
+        "then": {
+          "properties": {
+            "body": { "required": ["verdict"], "properties": { "verdict": { "enum": ["已确认", "未复现", "待补充"] } } }
+          }
+        },
+        "else": { "properties": { "body": { "properties": { "verdict": { "not": {} } } } } }
+      }
+    },
+    {
+      "if": { "properties": { "task_type": { "const": "merge" } } },
+      "else": {
+        "properties": {
+          "body": {
+            "properties": {
+              "repositories": { "items": { "properties": { "merged_head_sha": { "not": {} } } } }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

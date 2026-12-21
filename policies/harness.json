@@ -1,0 +1,431 @@
+{
+  "local_worker_dispatch_enabled": true,
+  "projects": {
+    "bbc-base-java": {
+      "project": "bbc-base-java",
+      "repositories": [
+        "a3106e8d-b798-4f28-858b-0742b746f781"
+      ],
+      "merge_approvers": {
+        "orca": [
+          "owner"
+        ],
+        "feishu": [
+          "ou_4e9e9afb62b7b09e2d3851e831b05d5f"
+        ],
+        "weixin": [
+          "o9cq801f-VxsVRDDz41mhf0cdLKQ@im.wechat"
+        ]
+      },
+      "roles": {
+        "Analyst": {
+          "task_types": [
+            "analysis",
+            "design",
+            "investigation"
+          ],
+          "agents": [
+            "codex",
+            "grok"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Executor": {
+          "task_types": [
+            "implementation",
+            "fix",
+            "merge"
+          ],
+          "agents": [
+            "qoder",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "authorized_write"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Verifier": {
+          "task_types": [
+            "design_review",
+            "plan_review",
+            "code_review",
+            "test"
+          ],
+          "agents": [
+            "grok",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        }
+      }
+    },
+    "bbc-base-vue-m": {
+      "project": "bbc-base-vue-m",
+      "repositories": [
+        "51cc88a9-e477-4a63-a58f-ee45f13d3be6"
+      ],
+      "roles": {
+        "Analyst": {
+          "task_types": [
+            "analysis",
+            "design",
+            "investigation"
+          ],
+          "agents": [
+            "codex",
+            "grok"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Executor": {
+          "task_types": [
+            "implementation",
+            "fix",
+            "merge"
+          ],
+          "agents": [
+            "qoder",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "authorized_write"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Verifier": {
+          "task_types": [
+            "design_review",
+            "plan_review",
+            "code_review",
+            "test"
+          ],
+          "agents": [
+            "grok",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        }
+      }
+    },
+    "ruoyi-fast-service": {
+      "project": "ruoyi-fast-service",
+      "repositories": [
+        "7f6ef364-068f-4e62-baf1-9454ee989484"
+      ],
+      "merge_approvers": {
+        "orca": [
+          "owner"
+        ],
+        "feishu": [
+          "ou_4e9e9afb62b7b09e2d3851e831b05d5f"
+        ],
+        "weixin": [
+          "o9cq801f-VxsVRDDz41mhf0cdLKQ@im.wechat"
+        ]
+      },
+      "roles": {
+        "Analyst": {
+          "task_types": [
+            "analysis",
+            "design",
+            "investigation"
+          ],
+          "agents": [
+            "codex",
+            "grok"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Executor": {
+          "task_types": [
+            "implementation",
+            "fix",
+            "merge"
+          ],
+          "agents": [
+            "qoder",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "authorized_write"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Verifier": {
+          "task_types": [
+            "design_review",
+            "plan_review",
+            "code_review",
+            "test"
+          ],
+          "agents": [
+            "grok",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        }
+      }
+    },
+    "gouwo-uni": {
+      "project": "gouwo-uni",
+      "repositories": [
+        "6435fca5-026b-42be-84b5-cea914569978"
+      ],
+      "merge_approvers": {
+        "orca": [
+          "owner"
+        ],
+        "feishu": [
+          "ou_4e9e9afb62b7b09e2d3851e831b05d5f"
+        ],
+        "weixin": [
+          "o9cq801f-VxsVRDDz41mhf0cdLKQ@im.wechat"
+        ]
+      },
+      "roles": {
+        "Analyst": {
+          "task_types": [
+            "analysis",
+            "design",
+            "investigation"
+          ],
+          "agents": [
+            "codex",
+            "grok"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Executor": {
+          "task_types": [
+            "implementation",
+            "fix",
+            "merge"
+          ],
+          "agents": [
+            "qoder",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "authorized_write"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Verifier": {
+          "task_types": [
+            "design_review",
+            "plan_review",
+            "code_review",
+            "test"
+          ],
+          "agents": [
+            "grok",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        }
+      }
+    }
+  },
+  "budgets": {
+    "timezone": "Asia/Shanghai",
+    "team_daily_launches": 60,
+    "project_daily_launches": 24
+  },
+  "validation": {
+    "a3106e8d-b798-4f28-858b-0742b746f781": {
+      "protected_paths": [
+        "pom.xml",
+        "zanmall-common/",
+        "zanmall-bean/",
+        "zanmall-service/",
+        "db/"
+      ],
+      "readable_paths": [
+        "/opt/homebrew/Cellar/maven/3.9.16",
+        "/opt/homebrew/Cellar/openjdk@17/17.0.19",
+        "/Users/wangzhichao/.m2/repository"
+      ],
+      "allow_loopback": true,
+      "output_paths": [
+        "zanmall-common/target",
+        "zanmall-bean/target",
+        "zanmall-mp/zanmall-mp-common/target",
+        "zanmall-service/target",
+        "zanmall-security/zanmall-security-common/target",
+        "zanmall-sys/zanmall-sys-common/target",
+        "zanmall-pds/zanmall-pds-common/target",
+        "zanmall-security/zanmall-security-multishop/target",
+        "zanmall-sys/zanmall-sys-multishop/target"
+      ],
+      "commands": [
+        {
+          "build": [
+            "/usr/bin/env",
+            "JAVA_HOME=/opt/homebrew/Cellar/openjdk@17/17.0.19/libexec/openjdk.jdk/Contents/Home",
+            "/opt/homebrew/Cellar/maven/3.9.16/libexec/bin/mvn",
+            "-o",
+            "-Dmaven.repo.local=/Users/wangzhichao/.m2/repository",
+            "-pl",
+            "zanmall-mcp-gateway",
+            "-DskipTests",
+            "test-compile"
+          ],
+          "test": [
+            "/usr/bin/env",
+            "JAVA_HOME=/opt/homebrew/Cellar/openjdk@17/17.0.19/libexec/openjdk.jdk/Contents/Home",
+            "/opt/homebrew/Cellar/maven/3.9.16/libexec/bin/mvn",
+            "-o",
+            "-Dmaven.repo.local=/Users/wangzhichao/.m2/repository",
+            "-pl",
+            "zanmall-mcp-gateway",
+            "test"
+          ]
+        },
+        {
+          "build": [
+            "/usr/bin/env",
+            "JAVA_HOME=/opt/homebrew/Cellar/openjdk@17/17.0.19/libexec/openjdk.jdk/Contents/Home",
+            "/opt/homebrew/Cellar/maven/3.9.16/libexec/bin/mvn",
+            "-o",
+            "-Daether.enhancedLocalRepository.trackingFilename=_disabled",
+            "-Dmaven.repo.local=/Users/wangzhichao/.m2/repository",
+            "-pl",
+            "zanmall-service,zanmall-sys/zanmall-sys-multishop",
+            "-am",
+            "-DskipTests",
+            "test-compile"
+          ],
+          "test": [
+            "/usr/bin/env",
+            "JAVA_HOME=/opt/homebrew/Cellar/openjdk@17/17.0.19/libexec/openjdk.jdk/Contents/Home",
+            "/opt/homebrew/Cellar/maven/3.9.16/libexec/bin/mvn",
+            "-o",
+            "-Daether.enhancedLocalRepository.trackingFilename=_disabled",
+            "-Dmaven.repo.local=/Users/wangzhichao/.m2/repository",
+            "-pl",
+            "zanmall-service,zanmall-sys/zanmall-sys-multishop",
+            "-am",
+            "-Dtest=YonbipExpenseAccountClientTest,NccReimbursementUtilRoutingTest,ExpenseReimburseQueryVersionResolverTest,SysConfigControllerExpenseVersionGuardTest,FeiHeThirdServiceImplConsistencyTest,FeiHeThirdServiceImplTokenCacheKeyTest",
+            "-Dsurefire.failIfNoSpecifiedTests=false",
+            "test"
+          ]
+        }
+      ]
+    },
+    "6435fca5-026b-42be-84b5-cea914569978": {
+      "protected_paths": [
+        "package.json",
+        "package-lock.json",
+        "vite.config.js",
+        "vite-plugins/",
+        ".env.development",
+        ".env.production",
+        "Jenkinsfile",
+        "deploy/",
+        "server/",
+        "index.html",
+        "89b0afd55eb01682e3a2204e720a7920.txt",
+        "src/main.js",
+        "src/App.vue",
+        "src/pages.json",
+        "src/manifest.json",
+        "src/uni.scss",
+        "src/env/",
+        "src/api/",
+        "src/store/",
+        "src/components/",
+        "src/utils/"
+      ],
+      "readable_paths": [
+        "/opt/homebrew/bin",
+        "/opt/homebrew/Cellar",
+        "/opt/homebrew/opt",
+        "/opt/homebrew/etc/openssl@4"
+      ],
+      "allow_loopback": false,
+      "output_paths": [
+        "dist"
+      ],
+      "commands": [
+        {
+          "build": [
+            "/usr/bin/env",
+            "CI=1",
+            "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+            "/bin/sh",
+            "-ec",
+            "/opt/homebrew/bin/node node_modules/@dcloudio/vite-plugin-uni/bin/uni.js build --mode production && /opt/homebrew/bin/node node_modules/@dcloudio/vite-plugin-uni/bin/uni.js build -p app && /opt/homebrew/bin/node node_modules/@dcloudio/vite-plugin-uni/bin/uni.js build -p mp-weixin"
+          ],
+          "test": [
+            "/usr/bin/env",
+            "CI=1",
+            "PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+            "/opt/homebrew/bin/node",
+            "--test",
+            "tests/app-compat-plugin.test.mjs",
+            "tests/daily-quote-author.test.mjs",
+            "tests/login-beian.test.mjs",
+            "tests/polling-controller.test.mjs"
+          ]
+        }
+      ]
+    }
+  }
+}

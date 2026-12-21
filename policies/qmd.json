@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "qmd": {
+    "executable": "/opt/homebrew/bin/qmd",
+    "version": "2.9.0"
+  },
+  "projects": [
+    {
+      "id": "bbc-base-java",
+      "context": "BBC 商城 Java 后端，涵盖商品、订单、会员与结算服务。",
+      "sources": [
+        {
+          "repo_id": "a3106e8d-b798-4f28-858b-0742b746f781",
+          "ref": "refs/remotes/origin/main",
+          "baseline": "40604028be959a7f56d8a9980dd87205439bd4f7",
+          "documents": [
+            "docs/SETTLEMENT-API.md",
+            "zanmall-mcp-gateway/README.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bbc-base-vue-m",
+      "context": "BBC 商城管理端，涵盖运营后台与管理流程。",
+      "sources": [
+        {
+          "repo_id": "51cc88a9-e477-4a63-a58f-ee45f13d3be6",
+          "ref": "refs/remotes/origin/main",
+          "baseline": "a235dd2753d484b1e2494a53e9ad880a14fdfcf3",
+          "documents": [
+            "src/views/common/oauth-consent/README.md",
+            "src/views/modules/sys/mcp-audit/README.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ruoyi-fast-service",
+      "context": "此刻 App（gouwo）Java 后端服务，涵盖用户、好友、签到、庭院互动与 AI 对话接口。",
+      "sources": [
+        {
+          "repo_id": "7f6ef364-068f-4e62-baf1-9454ee989484",
+          "ref": "refs/remotes/origin/master",
+          "baseline": "e681fe84a116ab3ecdfbf69e15ddd1973ca2b3bf",
+          "documents": [
+            "README.md",
+            "docs/gouwo-api-doc.md",
+            "docs/gouwo-frontend-api-guide-v2.md",
+            "docs/gouwo-garden-interaction-api.md",
+            "docs/gouwo-ai-chat-frontend-guide.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gouwo-uni",
+      "context": "此刻 App（gouwo）uni-app 多端前端，涵盖登录、地图、好友、庭院互动与对话页面。",
+      "sources": [
+        {
+          "repo_id": "6435fca5-026b-42be-84b5-cea914569978",
+          "ref": "refs/remotes/origin/master",
+          "baseline": "1252a526f27e8e39d8bc71339be976ded62e9d18",
+          "documents": [
+            "README.md",
+            "docs/gouwo-frontend-api-guide.md",
+            "docs/courtyard-backend-handoff.md"
+          ]
+        }
+      ]
+    }
+  ],
+  "knowledge": {
+    "root": "~/knowledge",
+    "config": "~/.config/qmd/index.yml",
+    "database": "~/.cache/qmd/index.sqlite",
+    "config_sha256": "39f046ed12eb4e6fc65ad037870a4005f20d941df272c8ec476569e049b949d7",
+    "shared_collection": "knowledge-shared"
+  }
+}

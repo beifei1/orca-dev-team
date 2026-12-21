@@ -1,0 +1,49 @@
+# 模型路由偏好。核验和授权规则见 workflows/harness-operations.md。
+# 各路由统一填写 scenario、agent、model_id、effort。
+# model_id 使用 Orca 原生模型 ID；default 表示沿用已核验的默认配置。
+# agent 为 existing_binding 时，model_id、effort 均沿用总监 Bot 现有绑定。
+routes:
+  Analyst:
+    - scenario: 需求分析、设计
+      agent: codex
+      model_id: gpt-6.2-sol
+      effort: high
+    - scenario: Bug 调查、复杂问题独立复核
+      agent: codex
+      model_id: gpt-6.2-sol
+      effort: default
+
+  Executor:
+    # Qoder Worker 启动方式尚未核验。
+    - scenario: 常规需求或 Bug 修复
+      agent: qoder
+      model_id: default
+      effort: default
+    - scenario: 前端页面或 UI
+      agent: antigravity
+      model_id: gemini-4-neon
+      effort: xhigh
+    - scenario: 复杂后端、事务、并发或跨仓重构
+      agent: antigravity
+      model_id: claude-opus-5-5
+      effort: high
+
+  Verifier:
+    - scenario: 质量风险评审
+      agent: codex
+      model_id: gpt-6.2-sol
+      effort: default
+    - scenario: 技术架构评审
+      agent: antigravity
+      model_id: gemini-4-carbon
+      effort: high
+    - scenario: 独立测试或回归
+      agent: antigravity
+      model_id: gemini-4-neon
+      effort: default
+
+  Coordinator:
+    - scenario: 总监 Bot 现有绑定
+      agent: existing_binding
+      model_id: default
+      effort: default

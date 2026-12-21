@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "projects": {
+    "bbc-base-java": {
+      "title": "BBC Java 后端",
+      "qmd_collection": "bbc-base-java",
+      "default_baseline_branch": "main",
+      "repositories": {
+        "a3106e8d-b798-4f28-858b-0742b746f781": {
+          "name": "bbc-base-java",
+          "path": "~/fh_workspace/bbc-base-java",
+          "default_baseline_branch": "main"
+        }
+      }
+    },
+    "bbc-base-vue-m": {
+      "title": "BBC Vue 管理端",
+      "qmd_collection": "bbc-base-vue-m",
+      "default_baseline_branch": "main",
+      "repositories": {
+        "51cc88a9-e477-4a63-a58f-ee45f13d3be6": {
+          "name": "bbc-base-vue-m",
+          "path": "~/WebstormProjects/bbc-base-vue-m",
+          "default_baseline_branch": "main"
+        }
+      }
+    },
+    "ruoyi-fast-service": {
+      "title": "此刻 App Java 后端",
+      "qmd_collection": "ruoyi-fast-service",
+      "default_baseline_branch": "master",
+      "repositories": {
+        "7f6ef364-068f-4e62-baf1-9454ee989484": {
+          "name": "ruoyi-fast-service",
+          "path": "~/gouwo/ruoyi-fast-service",
+          "default_baseline_branch": "master"
+        }
+      }
+    },
+    "gouwo-uni": {
+      "title": "此刻 App uni-app 前端",
+      "qmd_collection": "gouwo-uni",
+      "default_baseline_branch": "master",
+      "repositories": {
+        "6435fca5-026b-42be-84b5-cea914569978": {
+          "name": "gouwo-uni",
+          "path": "~/gouwo/gouwo-uni",
+          "default_baseline_branch": "master"
+        }
+      }
+    }
+  }
+}
