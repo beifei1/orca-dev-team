@@ -50,7 +50,7 @@ def read_policy():
                 and set(repo_ids) <= registry[project_id]["repositories"].keys(),
                 f"权限白名单引用未登记或重复的 Repo UUID：{project_id}")
         approvers = settings.get("merge_approvers", {})
-        require(isinstance(approvers, dict) and approvers.keys() <= {"orca", "feishu", "weixin"}
+        require(isinstance(approvers, dict) and approvers.keys() <= {"orca", "feishu"}
                 and all(isinstance(actors, list) and all(isinstance(actor, str) and actor.strip() for actor in actors)
                         for actors in approvers.values()), f"合并批准人白名单无效：{project_id}")
     registered_ids = {repo_id for project in registry.values() for repo_id in project["repositories"]}
@@ -321,7 +321,7 @@ def parse_args():
     approve = modes.add_parser("approval-record", help="记录 Coordinator 已核实的合并审批")
     approve.add_argument("--actor", required=True, type=identity)
     approve.add_argument("--proof", required=True)
-    approve.add_argument("--source", required=True, choices=["orca", "feishu", "weixin"])
+    approve.add_argument("--source", required=True, choices=["orca", "feishu"])
     approve.add_argument("--decision", required=True, choices=["approved", "denied"])
     for mode in (start, approve, modes.add_parser("reconcile"), modes.add_parser("replay")):
         mode.add_argument("--run", required=True, type=identity)
@@ -332,33 +332,13 @@ def parse_args():
     claim, bind = modes.add_parser("claim"), modes.add_parser("bind")
     modes.add_parser("routes", help="只读查 Run 的入站来源及回复目标").add_argument("--run", required=True, type=identity)
     for mode in (claim, bind):
-        mode.add_argument("--source", required=True, choices=["feishu", "weixin"])
+        mode.add_argument("--source", required=True, choices=["feishu"])
         for name in ("tenant", "chat", "message"):
             mode.add_argument(f"--{name}", required=True, type=identity)
         if mode is bind:
             mode.add_argument("--token", required=True, type=identity)
             mode.add_argument("--run", required=True, type=identity)
     return parser.parse_args()
-
-
-def verify_weixin_approval(db, run_id, actor, message_id):
-    """微信只认当前会话、绑定属主、已认领并绑定当前 Run 的真实原消息。"""
-    import feishu
-    import weixin
-
-    try:
-        report = weixin.verify_message(message_id,
-            feishu.session_id(os.environ.get("ORCA_AGENT_SESSION_ID")),
-            feishu.weixin_inbox, feishu.weixin_terminals)
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
-        raise InvalidData(f"微信审批来源未核实：{exc}") from exc
-    require(report.get("verified") is True and report.get("source") == "weixin"
-            and report.get("sender_id") == actor and report.get("chat") == actor
-            and report.get("message") == message_id
-            and report.get("reply_status") == "pending", "微信审批人或原消息未核实，须先登记再回复")
-    require(any(row["source"] == "weixin" and row["tenant"] == report["tenant"]
-                and row["chat"] == report["chat"] and row["message"] == message_id
-                for row in claim_routes(db, run_id)), "微信审批消息未认领并绑定当前 Run")
 
 
 def handle(args, db, orca):
@@ -391,8 +371,6 @@ def handle(args, db, orca):
         approvers = project_policy(policy, spec["project"]).get("merge_approvers", {})
         require(args.actor in approvers.get(args.source, ()), "合并批准人未列入当前项目及审批来源白名单")
         require(args.proof.strip(), "合并审批缺少原始消息引用")
-        if args.source == "weixin":
-            verify_weixin_approval(db, args.run, args.actor, args.proof)
         return record_approval(db, approval_id(args.run, args.task, spec), args.actor, args.source, args.proof, args.decision)
     if args.mode == "replay":
         require_local_dispatch(read_policy())
