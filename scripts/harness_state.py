@@ -202,8 +202,12 @@ def reserve(db, key, spec, command, previous, budgets, approval=None, *, approve
             row = db.execute("SELECT decision, actor, source FROM approvals WHERE action_id=?", (approval,)).fetchone()
             if not row or row["decision"] != "approved":
                 raise ValueError(f"缺少同候选、目标分支与 HEAD 的有效审批：{approval}")
-            if approvers is not None and row["actor"] not in approvers.get(row["source"], ()):
-                raise ValueError("合并批准人未列入当前项目及审批来源白名单")
+            if approvers is not None:
+                events = db.execute(
+                    "SELECT actor, source FROM approval_events WHERE action_id=? AND decision='approved'", (approval,)
+                ).fetchall()
+                if not any(event["actor"] in approvers.get(event["source"], ()) for event in [row, *events]):
+                    raise ValueError("合并批准人未列入当前项目及审批来源白名单")
         start = day_start(now, budgets["timezone"])
         count, project_count = db.execute(
             "SELECT COUNT(*), COUNT(CASE WHEN project=? THEN 1 END) FROM dispatches WHERE created_at>=?",
@@ -238,10 +242,3 @@ def update_attempt(db, key, state, request_id=None, dispatch_id=None, *, expecte
         if state in {"settled", "refused"}:
             db.execute("DELETE FROM repo_locks WHERE run_id=? AND task_id=? AND retry_of=?", key)
     return get_attempt(db, key)
-
-
-if __name__ == "__main__":
-    # 兼容已部署的飞书监听器和 Orca 自动化，避免导入状态库时加载外部命令。
-    from feishu import main
-
-    raise SystemExit(main())

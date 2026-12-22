@@ -6,7 +6,6 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import json
-import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -16,7 +15,6 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import feishu
 import harness
 import harness_state as state
 import maintenance
@@ -37,103 +35,6 @@ class HarnessTests(unittest.TestCase):
     def reserve(self, db, key=None, *, spec=None, approval=None, previous=()):
         state.reserve(db, key or self.key, spec or self.spec, ["orca", "worker-start"], list(previous),
                       self.budget, approval)
-
-    def test_feishu_cli_fails_closed_without_session(self):
-        result = subprocess.run([sys.executable, "-B", state.__file__, "verify-webhook"],
-                                env={}, capture_output=True, text=True, timeout=5)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("缺少当前 Orca 会话标识", result.stderr)
-
-    def test_feishu_verifies_trigger_and_original_message(self):
-        home = self.path.parent
-        name = "webhook-calls/call_test.untrusted.json"
-        (home / name).parent.mkdir()
-        body = {"type": "im.message.receive_v1", "sender_type": "user", "sender_id": "ou_User",
-                "chat_id": "oc_Test", "message_id": "om_Test", "content": "测试"}
-        (home / name).write_text(json.dumps({"payload": {"receivedAt": 42, "body": {"value": body}}}))
-        run = {"automationId": feishu.FEISHU_AUTOMATION, "trigger": "event", "scheduledFor": 42,
-               "chatSessionId": "current", "event": {"source": "webhook", "event": "call",
-               "webhook": {"callId": "call_test", "file": name}}}
-        original = {"message_id": "om_Test", "chat_id": "oc_Test", "msg_type": "text", "root_id": "om_root",
-                    "body": {"content": json.dumps({"text": "测试"})},
-                    "sender": {"sender_type": "user", "id": "ou_User", "tenant_key": "tenant"}}
-        runs = {"result": {"runs": [run]}}
-        message = {"data": {"items": [original]}}
-        with patch.dict(os.environ, ORCA_AGENT_SESSION_ID="orca_session_id:current"), \
-                patch.object(feishu, "BOT_HOME", home), patch.object(feishu, "native_json") as native:
-            native.side_effect = [runs, message]
-            verified = feishu.verify_webhook()
-            self.assertEqual(verified["tenant"], "tenant")
-            self.assertEqual(verified["related_messages"], ["om_root"])
-            self.assertEqual(verified["message"], verified["message_id"])
-            for changed in ({"trigger": "manual"}, {"automationId": "other"}, {"scheduledFor": 43}):
-                with self.assertRaises(ValueError):
-                    feishu.event_message({**run, **changed})
-            for changed in ({"deleted": True}, {"chat_id": "oc_Other"}, {"sender": {**original["sender"], "id": "ou_Other"}},
-                            {"body": {"content": json.dumps({"text": "changed"})}}):
-                native.side_effect = [{"data": {"items": [{**original, **changed}]}}]
-                with self.assertRaises(ValueError):
-                    feishu.event_message(run)
-            native.side_effect = [{"result": {"runs": [run, run]}}]
-            with self.assertRaises(ValueError):
-                feishu.verify_webhook()
-
-    def test_feishu_approval_check_and_deduplication(self):
-        run = "run_123456789abc"
-        key = ("feishu", "tenant", "oc_Test", "om_Test")
-        with state.connect(self.path) as db:
-            state.bind_event(db, key, state.claim_event(db, key)["token"], run)
-            self.assertFalse(state.claim_event(db, key)["claimed"])
-            route, = state.claim_routes(db, run)
-            self.assertEqual(route["source"], "feishu")
-            self.assertNotIn("token", route)
-        calls = []
-
-        def native(command, *args, **kwargs):
-            if command == ("lark-cli",):
-                calls.append(args)
-                return {"ok": True}
-            self.assertEqual(command, feishu.ORCA)
-            if args[:2] == ("orchestration", "gate-list"):
-                return {"result": {"runId": run, "gates": [{"id": "gate_test", "status": "pending"}]}}
-            return {"result": {}}
-
-        with patch.object(feishu, "native_json", side_effect=native):
-            self.assertEqual(feishu.notify_approvals(self.path, "", check=True),
-                             {"pending": 1, "sent": 0, "errors": []})
-            self.assertFalse(calls)
-            self.assertEqual(feishu.notify_approvals(self.path, "")["sent"], 1)
-            self.assertEqual(feishu.notify_approvals(self.path, "")["sent"], 0)
-            self.assertEqual(len(calls), 1)
-            self.assertEqual(calls[0][:4], ("im", "+messages-reply", "--message-id", "om_Test"))
-
-    def test_intake_routes_only_verified_related_messages_in_same_scope(self):
-        source = "feishu"
-        scope = (source, "tenant", "chat")
-        ref = {"source": source, "tenant": "tenant", "chat": "chat", "verified": True,
-               "message": "next", "related_messages": ["first"]}
-        run = "run_aaaaaaaaaaaa"
-        with state.connect(self.path) as db:
-            first = (*scope, "first")
-            self.assertEqual(feishu.intake_context(ref, self.path)["route"], "unmatched")
-            token = state.claim_event(db, first)["token"]
-            self.assertEqual(feishu.intake_context(ref, self.path)["route"], "check")
-            state.bind_event(db, first, token, run)
-            result = feishu.intake_context(ref, self.path)
-            self.assertEqual((result["route"], result["run_id"], result["analysis_role"]),
-                             ("follow_up", run, "Analyst"))
-            for change in ({"chat": "other"}, {"tenant": "other"}, {"related_messages": []}):
-                self.assertEqual(feishu.intake_context({**ref, **change}, self.path)["route"], "unmatched")
-            other = (source, "tenant", "other", "next")
-            with self.assertRaisesRegex(ValueError, "其他渠道"):
-                state.bind_event(db, other, state.claim_event(db, other)["token"], run)
-            follow = (*scope, "next")
-            state.bind_event(db, follow, state.claim_event(db, follow)["token"], run)
-            self.assertEqual(feishu.intake_context(ref, self.path)["route"], "duplicate")
-            with self.assertRaises(ValueError):
-                feishu.intake_context({**ref, "verified": False}, self.path)
-            with self.assertRaises(ValueError):
-                feishu.intake_context({**ref, "source": "unsupported"}, self.path)
 
     def test_registry_membership_does_not_grant_dispatch_permission(self):
         allowed = "4dc5d9ef-ad96-4ff0-aa40-f16a4a3f138e"
@@ -224,10 +125,21 @@ class HarnessTests(unittest.TestCase):
                 self.reserve(db, approval=other)
             with self.assertRaisesRegex(ValueError, "批准人未列入"):
                 state.reserve(db, self.key, self.spec, ["orca"], [], self.budget, current,
-                              approvers={"feishu": ["authorizer"]})
+                              approvers={"orca": ["other"]})
             state.record_approval(db, current, "authorizer", "feishu", "msg_2", "denied")
             with self.assertRaisesRegex(ValueError, "缺少"):
                 self.reserve(db, approval=current)
+
+    def test_retired_channel_approval_requires_current_owner_evidence(self):
+        action = "legacy-approval"
+        with state.connect(self.path) as db:
+            state.record_approval(db, action, "old-owner", "feishu", "old-message", "approved")
+            with self.assertRaisesRegex(ValueError, "批准人未列入"):
+                state.reserve(db, self.key, self.spec, ["orca"], [], self.budget, action,
+                              approvers={"orca": ["owner"]})
+            state.record_approval(db, action, "owner", "orca", "new-message", "approved")
+            state.reserve(db, self.key, self.spec, ["orca"], [], self.budget, action,
+                          approvers={"orca": ["owner"]})
 
     def test_unknown_start_freezes_repository_even_after_restart(self):
         with state.connect(self.path) as db:

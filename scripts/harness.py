@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 from harness_state import (
-    ROOT, DEFAULT_STATE, active_attempts, approval_id, bind_event, claim_event, claim_routes, connect,
+    ROOT, DEFAULT_STATE, active_attempts, approval_id, claim_routes, connect,
     get_attempt, record_approval, reserve, update_attempt,
 )
 from permissions import assert_admission
@@ -50,7 +50,7 @@ def read_policy():
                 and set(repo_ids) <= registry[project_id]["repositories"].keys(),
                 f"权限白名单引用未登记或重复的 Repo UUID：{project_id}")
         approvers = settings.get("merge_approvers", {})
-        require(isinstance(approvers, dict) and approvers.keys() <= {"orca", "feishu"}
+        require(isinstance(approvers, dict) and approvers.keys() <= {"orca"}
                 and all(isinstance(actors, list) and all(isinstance(actor, str) and actor.strip() for actor in actors)
                         for actors in approvers.values()), f"合并批准人白名单无效：{project_id}")
     registered_ids = {repo_id for project in registry.values() for repo_id in project["repositories"]}
@@ -321,7 +321,7 @@ def parse_args():
     approve = modes.add_parser("approval-record", help="记录 Coordinator 已核实的合并审批")
     approve.add_argument("--actor", required=True, type=identity)
     approve.add_argument("--proof", required=True)
-    approve.add_argument("--source", required=True, choices=["orca", "feishu"])
+    approve.add_argument("--source", required=True, choices=["orca"])
     approve.add_argument("--decision", required=True, choices=["approved", "denied"])
     for mode in (start, approve, modes.add_parser("reconcile"), modes.add_parser("replay")):
         mode.add_argument("--run", required=True, type=identity)
@@ -329,24 +329,13 @@ def parse_args():
         if mode is not approve:
             mode.add_argument("--retry-of", type=identity)
     modes.add_parser("reconcile-all", help="只读核对所有活跃派单，并释放已确认退出的写锁")
-    claim, bind = modes.add_parser("claim"), modes.add_parser("bind")
-    modes.add_parser("routes", help="只读查 Run 的入站来源及回复目标").add_argument("--run", required=True, type=identity)
-    for mode in (claim, bind):
-        mode.add_argument("--source", required=True, choices=["feishu"])
-        for name in ("tenant", "chat", "message"):
-            mode.add_argument(f"--{name}", required=True, type=identity)
-        if mode is bind:
-            mode.add_argument("--token", required=True, type=identity)
-            mode.add_argument("--run", required=True, type=identity)
+    modes.add_parser("routes", help="只读查 Run 的历史入站来源及回复目标").add_argument("--run", required=True, type=identity)
     return parser.parse_args()
 
 
 def handle(args, db, orca):
     if args.mode == "init":
         return {"initialized": str(DEFAULT_STATE)}
-    if args.mode in {"claim", "bind"}:
-        key = (args.source, args.tenant, args.chat, args.message)
-        return claim_event(db, key) if args.mode == "claim" else bind_event(db, key, args.token, args.run)
     if args.mode == "routes":
         return {"run_id": args.run, "routes": claim_routes(db, args.run)}
     if args.mode == "reconcile-all":

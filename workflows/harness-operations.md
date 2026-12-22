@@ -29,7 +29,7 @@ uv run --script "$harness" launch --run "$run_id" --task "$first_write_task" --a
 
 以下子命令用 `uv run --script "$harness"`。
 
-**认领**　[核验来源](feishu-intake.md)后 `claim --source "$source" --tenant "$tenant" --chat "$chat" --message "$message"`。仅 `claimed: true` 后可 `bind`，沿用以上四项，加 `--token "$token" --run "$run_id"`。重复事件查已有 Run，未绑定回原事项核对。`routes --run <id>` 只读查目标。
+**路由**　按[入站](intake.md)核实支线会话和来源，复用同一事项的 Run。`routes --run <id>` 只读查看历史绑定。
 
 **审批**　按[交付](delivery.md)核原消息后登记，绑定 Run、Task 和完整 spec。登记及派单均查项目、来源的 `merge_approvers`。旧记录凭有效原审批重登，冲突拦截。
 
@@ -37,7 +37,7 @@ uv run --script "$harness" launch --run "$run_id" --task "$first_write_task" --a
 uv run --script "$harness" approval-record --run "$run_id" --task "$merge_task" --actor "$verified_actor" --source "$source" --proof "$native_message_ref" --decision approved
 ```
 
-- `source` 取 `orca` 或 `feishu`。
+- `source` 取 `orca`，已核验的 Bridge owner 入站使用当前 Orca 原生消息引用作为 proof。
 - 按已核验授权范围一次登记，无需重复点 Orca。Coordinator 只处理同 Run/Task 对应 pending Gate，按当前版 `gate-resolve --id <gate_id> --resolution <实际决定及原消息引用>` 提交并复核状态和范围。工具安全确认仍适用。
 
 **写锁**　派单前同一 SQLite 事务登记参数、预算和逐仓跨 Run 互斥锁。同 Task 首次启动、以同一失败 Dispatch 为父的重试各限一次登记。Task、Dispatch、消息状态归 Orca。

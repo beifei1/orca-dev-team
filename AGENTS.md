@@ -5,7 +5,7 @@
 ## 入口
 
 - 原生调度加载匹配运行端的 `orca-cli`、`orchestration`。只读当前角色和阶段，同版规则不重复读。
-- [Coordinator](roles/coordinator.md) 按[入站](workflows/feishu-intake.md)和[调度](workflows/coordination.md)流程推进。
+- [Coordinator](roles/coordinator.md) 按[入站](workflows/intake.md)和[调度](workflows/coordination.md)流程推进。
 - Worker 先读原生前导和 Task，再读 [Analyst](roles/analyst.md)、[Executor](roles/executor.md) 或 [Verifier](roles/verifier.md) 及对应[策略段落](policies/strategies.md)。回执见[结构化交接](workflows/coordination.md#结构化交接)。
 - 独立[知识库管理员](workflows/knowledge-maintenance.md)只接用户、授权定时巡检或 Coordinator 原生 handoff，不参与研发派单。
 - `SOUL.md` 定身份，Task 定授权。按[注册表](projects.md)逐仓核目标 ref、仓规、权限、基线、白名单及验收范围。只读相关代码，业务或架构有疑点才查项目 QMD。冲突交 Coordinator 核实。

@@ -24,7 +24,7 @@ JSON 仅填真实值，不带研发全文、Token 或密钥。
 ## 运维 Bot
 
 - 仅接原生信封核实的总监交接或核实的用户直令。复核映射、授权引用、master 完整 SHA、远端 HEAD 与交付版本。缺证、来源不明、版本变化即停。
-- 加载 Skill Manager 实装的 `aliyun-ops/SKILL.md`。已核验飞书、Orca 明确生产授权是唯一业务审批。保存 JSON，无需重复确认、额外签名、公钥、审批服务或 Jenkins 二审。
+- 加载 Skill Manager 实装的 `aliyun-ops/SKILL.md`。已核验 QQ、微信 Bridge owner 或 Orca 用户的明确生产授权是唯一业务审批。保存 JSON，无需重复确认、额外签名、公钥、审批服务或 Jenkins 二审。
 - `submit --approval <已核验交接JSON>` 仅一次。脚本复核远端 master SHA，用固定云助手命令触发 Jenkins 默认参数。禁任意 Shell、改 Git、参数、构建分支或生产权限。
 - 沿用 `orca-ops` RAM 用户和 `OrcaOpsDeployPolicy`，仅准原前后端固定发布命令。共享 macOS 用户及 CLI profile 无强制隔离，其他 Agent 只读、禁发布。
 - 按 `release_id` 用 `resume` 查队列与构建，可调度查询，不重复提交。超时、未知或失败如实报阻塞，保留状态及原始凭据。未另获授权不回滚。
