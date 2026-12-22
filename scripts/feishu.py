@@ -1,4 +1,4 @@
-"""核验飞书、微信入站消息，并向已绑定的原渠道或属主投递待确认通知。
+"""核验飞书入站消息，并向原消息线程或飞书属主投递待确认通知。
 
 作者：wangzhichao
 创建日期：2026-12-15
@@ -14,7 +14,6 @@ import sqlite3
 import subprocess
 import sys
 
-import weixin
 from harness_state import read_state
 
 
@@ -40,40 +39,6 @@ def session_id(value):
     return (value or "").removeprefix("orca_session_id:").removeprefix("structured-agent-session-")
 
 
-def weixin_inbox():
-    return native_json(ORCA, "orchestration", "inbox", "--full", "--limit", "200", "--json")["result"]["messages"]
-
-
-def weixin_terminals():
-    limit = 1000
-    result = native_json(ORCA, "terminal", "list", "--limit", str(limit), "--json")["result"]
-    terminals = result["terminals"]
-    if result.get("truncated") or len(terminals) >= limit:
-        raise ValueError("Orca 终端列表不完整")
-    return terminals
-
-
-def weixin_reply_orca(message_id, body):
-    """仅终端不存在且无已提交证据时允许转为微信直推。"""
-    failed = "Orca 微信回执结果未确认，请在原会话核对"
-    try:
-        result = subprocess.run([*ORCA, "orchestration", "reply", "--id", message_id,
-                                 "--body-file", "-", "--json"],
-                                input=body, capture_output=True, text=True, encoding="utf-8", timeout=10)
-        response = json.loads(result.stdout or result.stderr)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        raise ValueError(failed) from None
-    if isinstance(response, dict):
-        if result.returncode == 0 and response.get("ok") is True:
-            return True
-        error = response.get("error")
-        if response.get("ok") is False and isinstance(error, dict) and error.get("code") == "terminal_not_found":
-            data = error.get("data", {})
-            if isinstance(data, dict) and data.get("effectsApplied", False) is False:
-                return False
-    raise ValueError(failed)
-
-
 def thread_target(message):
     if re.fullmatch(r"om_[a-zA-Z0-9]+", message or ""):
         return ("+messages-reply", "--message-id", message, "--reply-in-thread")
@@ -81,23 +46,21 @@ def thread_target(message):
 
 
 def bound_threads(db):
-    """按认领来源取回执目标：飞书回原消息线程，微信回绑定属主。"""
+    """按飞书认领记录取原消息线程作为回执目标。"""
     threads = {}
     chats = {}
-    for source, ref, tenant, chat, message in db.execute(
-        "SELECT source, run_id, tenant, chat, message FROM inbox_claims "
-        "WHERE source IN ('feishu', 'weixin') AND run_id IS NOT NULL ORDER BY created_at, rowid"
+    for ref, tenant, chat, message in db.execute(
+        "SELECT run_id, tenant, chat, message FROM inbox_claims "
+        "WHERE source='feishu' AND run_id IS NOT NULL ORDER BY created_at, rowid"
     ):
-        if source == "weixin":
-            target = weixin.target(tenant, chat)
-        elif tenant and re.fullmatch(r"oc_[a-zA-Z0-9]+", chat):
+        if tenant and re.fullmatch(r"oc_[a-zA-Z0-9]+", chat):
             target = thread_target(message)
         else:
             target = ()
         if not target:
             continue
         ref = session_id(ref)
-        if chats.setdefault(ref, (source, tenant, chat)) == (source, tenant, chat):
+        if chats.setdefault(ref, (tenant, chat)) == (tenant, chat):
             threads.setdefault(ref, target)
         else:
             threads[ref] = ()  # 同一会话的跨群绑定有歧义，不猜测收件人。
@@ -169,7 +132,7 @@ def event_message(run):
 
 def intake_context(report, path):
     """按核验后的渠道、租户和会话查重复及引用。只返回原生 Run 引用，不加载历史正文。"""
-    if report.get("verified") is not True or report.get("source") not in ("weixin", "feishu"):
+    if report.get("verified") is not True or report.get("source") != "feishu":
         raise ValueError("入站来源未核验")
     scope = (report["source"], report["tenant"], report["chat"])
     refs = list(dict.fromkeys([report["message"], *report.get("related_messages", [])]))
@@ -244,13 +207,10 @@ def notify_approvals(path, owner, check=False):
             return
         token = sha256(f"{key}:{episode}".encode()).hexdigest()[:48]
         try:
-            if target[0] == "weixin":
-                weixin.push(target[1], message)
-            else:
-                native_json(("lark-cli",), "im", *target, "--as", "bot", "--text", "-",
-                            "--idempotency-key", token, "--format", "json", input_text=message)
+            native_json(("lark-cli",), "im", *target, "--as", "bot", "--text", "-",
+                        "--idempotency-key", token, "--format", "json", input_text=message)
         except (OSError, ValueError, subprocess.SubprocessError):
-            summary["errors"].append("微信投递" if target[0] == "weixin" else "飞书投递")
+            summary["errors"].append("飞书投递")
             return
         with db:
             db.execute("UPDATE approval_notices SET sent=1 WHERE key=? AND episode=?", (key, episode))
@@ -344,50 +304,29 @@ def notify_approvals(path, owner, check=False):
             for gate in gates["result"]["gates"]:
                 gate_id = gate.get("id") or gate.get("gateId")
                 if re.fullmatch(r"[a-zA-Z0-9_-]{3,80}", gate_id or "") and gate.get("status") == "pending":
-                    instruction = (
-                        "可直接在微信回复本事项及明确的授权操作、范围和版本；研发总监核验后处理，无需在 Orca 重复确认。"
-                        if target[0] == "weixin" else "是否批准？请在 Orca 查看问题并选择。"
-                    )
                     notice(f"gate:{run_id}:{gate_id}", target,
-                           f"【Orca · {repo or '研发任务'} · {run_id}】决策门禁 {gate_id} 等待确认。{instruction}", "blocked")
+                           f"【Orca · {repo or '研发任务'} · {run_id}】决策门禁 {gate_id} 等待确认。是否批准？请在 Orca 查看问题并选择。", "blocked")
         return summary
     finally:
         db.close()
 
 
 def main():
-    parser = argparse.ArgumentParser(description="飞书、微信入口校验与 Orca 回执")
+    parser = argparse.ArgumentParser(description="飞书入口校验与 Orca 回执")
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("verify-webhook")
-    actions.add_parser("verify-weixin").add_argument("--message", required=True)
-    reply = actions.add_parser("reply-weixin", help="核验并回复当前会话的微信来信")
-    reply.add_argument("--message", required=True)
-    reply.add_argument("--text-file", required=True)
-    push = actions.add_parser("push-weixin", help="向绑定微信属主推送异步回执")
-    push.add_argument("--chat", required=True)
-    push.add_argument("--text-file", required=True)
     notify = actions.add_parser("notify-approvals")
     notify.add_argument("--check", action="store_true", help="只统计，不投递")
     args = parser.parse_args()
     try:
         if args.action == "verify-webhook":
             report = verify_webhook()
-        elif args.action == "verify-weixin":
-            report = weixin.verify_message(args.message, session_id(os.environ.get("ORCA_AGENT_SESSION_ID")),
-                                           weixin_inbox, weixin_terminals)
-        elif args.action == "reply-weixin":
-            report = weixin.reply_message(args.message, session_id(os.environ.get("ORCA_AGENT_SESSION_ID")),
-                                          Path(args.text_file).read_text(encoding="utf-8"),
-                                          weixin_inbox, weixin_terminals, weixin_reply_orca)
-        elif args.action == "push-weixin":
-            weixin.push(args.chat, Path(args.text_file).read_text(encoding="utf-8"))
-            report = {"sent": True, "source": "weixin", "chat": args.chat}
         else:
             owner = os.environ.get("ORCA_APPROVAL_OWNER_OPEN_ID", "")
             if owner and not re.fullmatch(r"ou_[a-zA-Z0-9]+", owner):
                 raise ValueError("无效的飞书属主 ID")
             report = notify_approvals(DEFAULT_STATE, owner, args.check)
-        if args.action in ("verify-webhook", "verify-weixin"):
+        if args.action == "verify-webhook":
             report = intake_context(report, DEFAULT_STATE)
         print(json.dumps(report, ensure_ascii=False))
         return 0

@@ -37,7 +37,7 @@ uv run --script "$harness" launch --run "$run_id" --task "$first_write_task" --a
 uv run --script "$harness" approval-record --run "$run_id" --task "$merge_task" --actor "$verified_actor" --source "$source" --proof "$native_message_ref" --decision approved
 ```
 
-- `source` 取 `orca`、`feishu` 或 `weixin`。微信核实属主、认领并绑定同 Run 后，须在 `pending` 时用 `--actor "$sender_id" --proof "$message"`（原 `msg_` ID）登记成功再回复。
+- `source` 取 `orca` 或 `feishu`。
 - 按已核验授权范围一次登记，无需重复点 Orca。Coordinator 只处理同 Run/Task 对应 pending Gate，按当前版 `gate-resolve --id <gate_id> --resolution <实际决定及原消息引用>` 提交并复核状态和范围。工具安全确认仍适用。
 
 **写锁**　派单前同一 SQLite 事务登记参数、预算和逐仓跨 Run 互斥锁。同 Task 首次启动、以同一失败 Dispatch 为父的重试各限一次登记。Task、Dispatch、消息状态归 Orca。

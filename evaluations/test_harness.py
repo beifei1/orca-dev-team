@@ -5,7 +5,6 @@
 """
 
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -22,7 +21,6 @@ import harness
 import harness_state as state
 import maintenance
 import monitoring
-import weixin
 
 
 class HarnessTests(unittest.TestCase):
@@ -39,41 +37,6 @@ class HarnessTests(unittest.TestCase):
     def reserve(self, db, key=None, *, spec=None, approval=None, previous=()):
         state.reserve(db, key or self.key, spec or self.spec, ["orca", "worker-start"], list(previous),
                       self.budget, approval)
-
-    def test_weixin_approval_requires_verified_owner_and_bound_run(self):
-        run = "run_012345abcdef"
-        key = ("weixin", "tenant", "owner", "msg_approve")
-        report = {"verified": True, "source": "weixin", "tenant": key[1],
-                  "chat": key[2], "sender_id": key[2], "message": key[3],
-                  "reply_status": "pending"}
-        with state.connect(self.path) as db, patch.object(weixin, "verify_message", return_value=report):
-            with self.assertRaises(ValueError):
-                harness.verify_weixin_approval(db, run, key[2], key[3])
-            state.bind_event(db, key, state.claim_event(db, key)["token"], run)
-            harness.verify_weixin_approval(db, run, key[2], key[3])
-            with self.assertRaises(ValueError):
-                harness.verify_weixin_approval(db, "run_999999999999", key[2], key[3])
-            with self.assertRaises(ValueError):
-                harness.verify_weixin_approval(db, run, "another-owner", key[3])
-            with patch.object(weixin, "verify_message", return_value={**report, "reply_status": "delivered"}):
-                with self.assertRaises(ValueError):
-                    harness.verify_weixin_approval(db, run, key[2], key[3])
-
-    def test_weixin_approval_record_can_be_used_by_version_bound_dispatch(self):
-        actor = "owner"
-        scope = {**self.spec, "authorization": {"mode": "authorized_write", "scope": ["merge", "push"]}}
-        action = state.approval_id("run_demo", "task_demo", scope)
-        with state.connect(self.path) as db:
-            state.record_approval(db, action, actor, "weixin", "msg_approve", "approved")
-            with self.assertRaises(ValueError):
-                state.reserve(db, self.key, scope, ["orca"], [], self.budget, action,
-                              approvers={"weixin": ["other"]})
-            with self.assertRaises(ValueError):
-                state.reserve(db, self.key, scope, ["orca"], [], self.budget,
-                              state.approval_id("run_demo", "task_demo", {**scope, "authorization": {"mode": "authorized_write", "scope": ["merge"]}}),
-                              approvers={"weixin": [actor]})
-            state.reserve(db, self.key, scope, ["orca"], [], self.budget, action,
-                          approvers={"weixin": [actor]})
 
     def test_feishu_cli_fails_closed_without_session(self):
         result = subprocess.run([sys.executable, "-B", state.__file__, "verify-webhook"],
@@ -121,6 +84,9 @@ class HarnessTests(unittest.TestCase):
         with state.connect(self.path) as db:
             state.bind_event(db, key, state.claim_event(db, key)["token"], run)
             self.assertFalse(state.claim_event(db, key)["claimed"])
+            route, = state.claim_routes(db, run)
+            self.assertEqual(route["source"], "feishu")
+            self.assertNotIn("token", route)
         calls = []
 
         def native(command, *args, **kwargs):
@@ -141,246 +107,33 @@ class HarnessTests(unittest.TestCase):
             self.assertEqual(len(calls), 1)
             self.assertEqual(calls[0][:4], ("im", "+messages-reply", "--message-id", "om_Test"))
 
-    @contextmanager
-    def weixin_state(self):
-        home = self.path.parent / "weixin"
-        home.mkdir()
-        for name, value in {"account.json": {"accountId": "bot@im.bot", "ownerUserId": "owner@im.wechat",
-                                             "botToken": "secret"},
-                            "config.json": {"terminalHandle": "term_bridge"},
-                            "pending-reqs.json": {"msg_new": {"fromUserId": "owner@im.wechat"}},
-                            "delivered-reqs.json": {"msg_done": 1}}.items():
-            (home / name).write_text(json.dumps(value))
-        with patch.object(weixin, "STATE", home), patch.object(weixin, "RECEIPTS", home.parent / "receipts"):
-            yield home
-
-    def test_weixin_verifies_bridge_owner_session_and_replied_state(self):
-        mail = {"id": "msg_new", "from_handle": "term_bridge", "type": "question",
-                "to_handle": "orca_session_id:home", "subject": "微信: 进度"}
-        with self.weixin_state():
-            report = weixin.verify_message("msg_new", "home", lambda: [mail])
-            self.assertEqual((report["source"], report["tenant"], report["chat"], report["replied"]),
-                             ("weixin", "bot@im.bot", "owner@im.wechat", False))
-            self.assertNotIn("secret", json.dumps(report))
-            done = {**mail, "id": "msg_done"}
-            self.assertTrue(weixin.verify_message("msg_done", "home", lambda: [done])["replied"])
-            for changed, session in (({"from_handle": "term_other"}, "home"), ({}, "other_chat"), ({}, " "),
-                                     ({"type": "status"}, "home"), ({"subject": "飞书"}, "home"),
-                                     ({"id": "msg_unknown"}, "home"), ({"id": "msg_invalid_id"}, "home")):
-                row = {**mail, **changed}
-                with self.assertRaises(ValueError):
-                    weixin.verify_message(row["id"], session, lambda row=row: [row])
-            with self.assertRaises(ValueError):
-                weixin.verify_message("msg_new", "home", lambda: [mail, mail])
-            self.assertEqual(weixin.target("bot@im.bot", "owner@im.wechat"), ("weixin", "owner@im.wechat"))
-            self.assertEqual(weixin.target("bot@im.bot", "stranger@im.wechat"), ())
-            with self.assertRaisesRegex(ValueError, "绑定属主"):
-                weixin.push("stranger@im.wechat", "x")
-
-    def test_weixin_verifies_only_connected_bridge_titles_for_drift(self):
-        mail = {"id": "msg_new", "from_handle": "term_rotated", "type": "question",
-                "to_handle": "orca_session_id:home", "subject": "微信: 进度"}
-        terminal = {"handle": "term_rotated", "connected": True, "title": "WeChat Bridge"}
-        with self.weixin_state() as home:
-            def verify(rows):
-                return weixin.verify_message("msg_new", "home", lambda: [mail], lambda: rows)
-
-            report = verify([terminal])
-            self.assertEqual((report["from_handle"], report["bridge_source"], report["bridge_online"]),
-                             ("term_rotated", "auto", True))
-            (home / "config.json").unlink()
-            self.assertTrue(verify([terminal])["verified"])
-            for rows in ([], [terminal, terminal], [{**terminal, "connected": False}],
-                         [{**terminal, "orphaned": True}], [{**terminal, "connected": None}],
-                         [{**terminal, "title": "ordinary shell"}]):
-                with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, "非桥接"):
-                    verify(rows)
-            with self.assertRaisesRegex(ValueError, "非桥接"):
-                weixin.verify_message("msg_new", "home", lambda: [mail], lambda: None)
-            self.assertEqual(weixin.target("bot@im.bot", "owner@im.wechat"), ("weixin", "owner@im.wechat"))
-            for owner in (None, "stranger@im.wechat"):
-                (home / "pending-reqs.json").write_text(json.dumps({"msg_new": {"fromUserId": owner}}))
-                with self.assertRaisesRegex(ValueError, "发送人"):
-                    verify([terminal])
-
-    def test_weixin_push_uses_system_ca_and_preserves_explicit_bundle(self):
-        with self.weixin_state() as home, patch.object(weixin, "cli_path", return_value=Path("/plugin/cli")), \
-                patch.object(weixin.shutil, "which", return_value="/bin/node"), \
-                patch.object(weixin.subprocess, "run") as run:
-            (home / "config.json").unlink()
-            ca = home / "system.pem"
-            ca.touch()
-            with patch.object(weixin, "SYSTEM_CA", ca), patch.dict(os.environ, NODE_TLS_REJECT_UNAUTHORIZED="0"):
-                with patch.dict(os.environ, NODE_EXTRA_CA_CERTS=""):
-                    weixin.push("owner@im.wechat", "回执")
-                    self.assertEqual(run.call_args.kwargs["env"]["NODE_EXTRA_CA_CERTS"], str(ca))
-                with patch.dict(os.environ, NODE_EXTRA_CA_CERTS="/custom.pem"):
-                    weixin.push("owner@im.wechat", "回执")
-                    self.assertEqual(run.call_args.kwargs["env"]["NODE_EXTRA_CA_CERTS"], "/custom.pem")
-                self.assertNotIn("NODE_TLS_REJECT_UNAUTHORIZED", run.call_args.kwargs["env"])
-                self.assertEqual(run.call_args.kwargs["env"]["ORCA_WEIXIN_STATE_DIR"], str(home.resolve()))
-                self.assertNotIn("--req", run.call_args.args[0])
-                run.side_effect = subprocess.CalledProcessError(1, ["secret"], stderr="secret")
-                with self.assertRaisesRegex(ValueError, "^微信插件推送失败或结果未确认$"):
-                    weixin.push("owner@im.wechat", "回执")
-
-    def test_weixin_sync_uses_native_preferred_and_falls_back_only_when_unreachable(self):
-        mail = {"id": "msg_new", "from_handle": "term_bridge", "type": "question",
-                "to_handle": "orca_session_id:home", "subject": "微信: 进度"}
-        with self.weixin_state():
-            for online, accepted, route, status in ((True, True, "orca", "queued"),
-                                                    (True, False, "push", "sent"),
-                                                    (False, False, "push", "sent")):
-                receipts = self.path.parent / f"receipts-{online}-{accepted}"
-                with self.subTest(online=online, accepted=accepted), patch.object(weixin, "RECEIPTS", receipts), \
-                        patch.object(weixin, "push") as push, \
-                        patch.object(feishu, "weixin_reply_orca", return_value=accepted) as native:
-                    terminals = lambda: [{"handle": "term_bridge", "connected": online}]
-                    args = ("msg_new", "home", "回执", lambda: [mail], terminals, native)
-                    sent = weixin.reply_message(*args)
-                    self.assertEqual((sent["route"], sent["reply_status"]), (route, status))
-                    self.assertTrue(weixin.reply_message(*args)["duplicate"])
-                    self.assertEqual(native.call_count, int(online))
-                    self.assertEqual(push.call_count, int(route == "push"))
-                    self.assertEqual(weixin.read_state("delivered-reqs.json", {}), {"msg_done": 1})
-
-    def test_weixin_sync_blocks_existing_concurrent_and_uncertain_replies(self):
-        mail = {"id": "msg_new", "from_handle": "term_bridge", "type": "question",
-                "to_handle": "orca_session_id:home", "subject": "微信: 进度"}
-        terminals = lambda: [{"handle": "term_bridge", "connected": True}]
-        queued = {"thread_id": "msg_new", "type": "status", "body": "先前回执",
-                  "from_handle": mail["to_handle"], "to_handle": mail["from_handle"]}
-        with self.weixin_state(), patch.object(weixin, "push") as push, \
-                patch.object(feishu, "weixin_reply_orca") as native:
-            self.assertEqual(weixin.reply_message("msg_new", "home", "回执", lambda: [mail, queued],
-                                                  terminals, native)["reply_status"], "queued")
-            self.assertTrue(weixin.reply_message("msg_done", "home", "回执",
-                                                 lambda: [{**mail, "id": "msg_done"}],
-                                                 terminals, native)["duplicate"])
-            with self.assertRaisesRegex(ValueError, "无法确认"):
-                weixin.reply_message("msg_new", "home", "回执", lambda: [mail], lambda: None, native)
-            self.assertFalse(weixin.RECEIPTS.exists())
-            native.assert_not_called()
-            args = ("msg_new", "home", "回执", lambda: [mail], terminals, native)
-
-            def native_with_overlap(*_):
-                with ThreadPoolExecutor(max_workers=1) as pool:
-                    with self.assertRaisesRegex(ValueError, "结果未确认"):
-                        pool.submit(weixin.reply_message, *args).result()
-                raise ValueError("原生回执超时")
-
-            native.side_effect = native_with_overlap
-            with self.assertRaisesRegex(ValueError, "原生回执超时"):
-                weixin.reply_message(*args)
-            with self.assertRaisesRegex(ValueError, "结果未确认"):
-                weixin.reply_message(*args)
-            native.assert_called_once()
-            push.assert_not_called()
-
-    def test_weixin_sync_rechecks_orca_inbox_before_fallback(self):
-        mail = {"id": "msg_new", "from_handle": "term_rotated", "type": "question",
-                "to_handle": "orca_session_id:home", "subject": "微信: 进度"}
-        queued = {"thread_id": "msg_new", "type": "status", "body": "已应答",
-                  "from_handle": mail["to_handle"], "to_handle": mail["from_handle"]}
-        snapshots = iter(([mail], [queued, mail]))
-        terminals = lambda: [{"handle": "term_rotated", "connected": True, "title": "WeChat Bridge"}]
-        with self.weixin_state(), patch.object(weixin, "push") as push:
-            report = weixin.reply_message("msg_new", "home", "回执", lambda: next(snapshots),
-                                          terminals, lambda *_: False)
-            self.assertEqual((report["bridge_source"], report["reply_status"], report["duplicate"]),
-                             ("auto", "queued", True))
-            push.assert_not_called()
-
-    def test_weixin_sync_uncertain_push_is_not_resent_or_marked_delivered(self):
-        mail = {"id": "msg_new", "from_handle": "term_bridge", "type": "question",
-                "to_handle": "orca_session_id:home", "subject": "微信: 进度"}
-        with self.weixin_state(), patch.object(weixin, "push", side_effect=ValueError("推送超时")) as push:
-            args = ("msg_new", "home", "回执", lambda: [mail], lambda: [], None)
-            with self.assertRaisesRegex(ValueError, "推送超时"):
-                weixin.reply_message(*args)
-            with self.assertRaisesRegex(ValueError, "结果未确认"):
-                weixin.reply_message(*args)
-            push.assert_called_once()
-            self.assertIn("msg_new", weixin.read_state("pending-reqs.json", {}))
-            self.assertNotIn("msg_new", weixin.read_state("delivered-reqs.json", {}))
-
-    def test_weixin_orca_reply_requires_structured_terminal_not_found_for_fallback(self):
-        missing = {"ok": False, "error": {"code": "terminal_not_found", "data": {"effectsApplied": False}}}
-        with patch.object(feishu.subprocess, "run") as run:
-            run.return_value = subprocess.CompletedProcess([], 1, json.dumps(missing), "")
-            self.assertFalse(feishu.weixin_reply_orca("msg_new", "回执"))
-            self.assertEqual(run.call_args.kwargs["input"], "回执")
-            run.return_value = subprocess.CompletedProcess([], 0, '{"ok":true}', "")
-            self.assertTrue(feishu.weixin_reply_orca("msg_new", "回执"))
-            for stdout in ('terminal_not_found', '{"ok":false,"error":{"code":"runtime_unavailable"}}',
-                           '{"ok":false,"error":{"code":"terminal_not_found","data":{"effectsApplied":true}}}'):
-                run.return_value = subprocess.CompletedProcess([], 1, stdout, "")
-                with self.assertRaisesRegex(ValueError, "结果未确认"):
-                    feishu.weixin_reply_orca("msg_new", "回执")
-
     def test_intake_routes_only_verified_related_messages_in_same_scope(self):
-        for source in ("feishu", "weixin"):
-            scope = (source, "tenant", "chat")
-            ref = {"source": source, "tenant": "tenant", "chat": "chat", "verified": True,
-                   "message": "next", "related_messages": ["first"]}
-            run = "run_aaaaaaaaaaaa" if source == "feishu" else "run_bbbbbbbbbbbb"
-            with state.connect(self.path) as db:
-                first = (*scope, "first")
-                self.assertEqual(feishu.intake_context(ref, self.path)["route"], "unmatched")
-                token = state.claim_event(db, first)["token"]
-                self.assertEqual(feishu.intake_context(ref, self.path)["route"], "check")
-                state.bind_event(db, first, token, run)
-                result = feishu.intake_context(ref, self.path)
-                self.assertEqual((result["route"], result["run_id"], result["analysis_role"]),
-                                 ("follow_up", run, "Analyst"))
-                for change in ({"chat": "other"}, {"tenant": "other"}, {"related_messages": []}):
-                    self.assertEqual(feishu.intake_context({**ref, **change}, self.path)["route"], "unmatched")
-                other = (source, "tenant", "other", "next")
-                with self.assertRaisesRegex(ValueError, "其他渠道"):
-                    state.bind_event(db, other, state.claim_event(db, other)["token"], run)
-                follow = (*scope, "next")
-                state.bind_event(db, follow, state.claim_event(db, follow)["token"], run)
-                self.assertEqual(feishu.intake_context(ref, self.path)["route"], "duplicate")
-                with self.assertRaises(ValueError):
-                    feishu.intake_context({**ref, "verified": False}, self.path)
-
-    def test_weixin_uses_verified_bridge_reference_not_message_body(self):
-        mail = {"id": "msg_new", "type": "question", "from_handle": "term_bridge",
-                "subject": "微信: 继续", "body": "msg_forged", "to_handle": "orca_session_id:isolated"}
-        with self.weixin_state() as home:
-            pending = {"msg_new": {"fromUserId": "owner@im.wechat", "previous": "msg_first"}}
-            (home / "pending-reqs.json").write_text(json.dumps(pending))
-            result = weixin.verify_message("msg_new", "isolated", lambda: [mail])
-            self.assertEqual(result["related_messages"], ["msg_first"])
-            with self.assertRaises(ValueError):
-                weixin.verify_message("msg_new", "home", lambda: [mail])
-
-    def test_routes_follow_claim_source_and_notify_once_per_channel(self):
-        weixin_run, feishu_run = "run_aaaaaaaaaaaa", "run_bbbbbbbbbbbb"
+        source = "feishu"
+        scope = (source, "tenant", "chat")
+        ref = {"source": source, "tenant": "tenant", "chat": "chat", "verified": True,
+               "message": "next", "related_messages": ["first"]}
+        run = "run_aaaaaaaaaaaa"
         with state.connect(self.path) as db:
-            for key, run in ((("weixin", "bot@im.bot", "owner@im.wechat", "msg_new"), weixin_run),
-                             (("feishu", "tenant", "oc_Test", "om_Test"), feishu_run)):
-                state.bind_event(db, key, state.claim_event(db, key)["token"], run)
-                self.assertEqual(state.claim_event(db, key), {"claimed": False, "run_id": run})
-            self.assertEqual([r["source"] for r in state.claim_routes(db, weixin_run)], ["weixin"])
-            self.assertNotIn("token", state.claim_routes(db, feishu_run)[0])
-        lark, pushed = [], []
-
-        def native(command, *args, **kwargs):
-            if command == ("lark-cli",):
-                lark.append(args)
-                return {"ok": True}
-            if args[:2] == ("orchestration", "gate-list"):
-                run = args[3]
-                return {"result": {"runId": run, "gates": [{"id": "gate_x", "status": "pending"}]}}
-            return {"result": {}}
-
-        with self.weixin_state(), patch.object(feishu, "native_json", side_effect=native), \
-                patch.object(weixin, "push", side_effect=lambda chat, text: pushed.append(chat)):
-            self.assertEqual(feishu.notify_approvals(self.path, "")["sent"], 2)
-            self.assertEqual(feishu.notify_approvals(self.path, "")["sent"], 0)
-        self.assertEqual(pushed, ["owner@im.wechat"])
-        self.assertEqual([call[:4] for call in lark], [("im", "+messages-reply", "--message-id", "om_Test")])
+            first = (*scope, "first")
+            self.assertEqual(feishu.intake_context(ref, self.path)["route"], "unmatched")
+            token = state.claim_event(db, first)["token"]
+            self.assertEqual(feishu.intake_context(ref, self.path)["route"], "check")
+            state.bind_event(db, first, token, run)
+            result = feishu.intake_context(ref, self.path)
+            self.assertEqual((result["route"], result["run_id"], result["analysis_role"]),
+                             ("follow_up", run, "Analyst"))
+            for change in ({"chat": "other"}, {"tenant": "other"}, {"related_messages": []}):
+                self.assertEqual(feishu.intake_context({**ref, **change}, self.path)["route"], "unmatched")
+            other = (source, "tenant", "other", "next")
+            with self.assertRaisesRegex(ValueError, "其他渠道"):
+                state.bind_event(db, other, state.claim_event(db, other)["token"], run)
+            follow = (*scope, "next")
+            state.bind_event(db, follow, state.claim_event(db, follow)["token"], run)
+            self.assertEqual(feishu.intake_context(ref, self.path)["route"], "duplicate")
+            with self.assertRaises(ValueError):
+                feishu.intake_context({**ref, "verified": False}, self.path)
+            with self.assertRaises(ValueError):
+                feishu.intake_context({**ref, "source": "unsupported"}, self.path)
 
     def test_registry_membership_does_not_grant_dispatch_permission(self):
         allowed = "4dc5d9ef-ad96-4ff0-aa40-f16a4a3f138e"
