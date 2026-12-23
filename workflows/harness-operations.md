@@ -25,19 +25,19 @@ uv run --script "$harness" launch --run "$run_id" --task "$first_write_task" --a
 3. 仅已授权且运行端支持才传 `--model`，`--effort` 还须同时传获批模型。已核实默认值省略参数，`default` 只作记录。独立验证优先用不同于实现的授权模型体系，人员和范围也须独立。
 4. 默认值不明、不可用、额度不足、不支持、路由不符或启动失败，停相关 Task 上报。改任一项含降档、替代、退回默认均须用户明确授权留痕。回执分列请求值和实际值，无证据填「未核实」。
 
-## 入站认领、审批和恢复
+## 原生路由、审批和恢复
 
 以下子命令用 `uv run --script "$harness"`。
 
-**路由**　按[入站](intake.md)核实支线会话和来源，复用同一事项的 Run。`routes --run <id>` 只读查看历史绑定。
+**路由**　按[入站](intake.md)核实支线及来源。`launch`、门禁 `start`、`approval-record`、`replay` 使用 `run-current` 核实当前原生绑定与指定 Run 一致，缺失或冲突即停。历史入站表仅留档，无新增认领。
 
-**审批**　按[交付](delivery.md)核原消息后登记，绑定 Run、Task 和完整 spec。登记及派单均查项目、来源的 `merge_approvers`。旧记录凭有效原审批重登，冲突拦截。
+**审批**　按[来源与审批](intake.md#来源与审批)及[交付](delivery.md)核原消息后登记，绑定 Run、Task、当前原生 Chat 和完整 spec。登记及派单均查项目、来源的 `merge_approvers`。旧记录凭有效原审批重登，冲突拦截。
 
 ```sh
-uv run --script "$harness" approval-record --run "$run_id" --task "$merge_task" --actor "$verified_actor" --source "$source" --proof "$native_message_ref" --decision approved
+uv run --script "$harness" approval-record --run "$run_id" --task "$merge_task" --actor owner --source orca --proof "$native_message_ref" --decision approved
 ```
 
-- `source` 取 `orca`，已核验的 Bridge owner 入站使用当前 Orca 原生消息引用作为 proof。
+- 仅登记已核验的 owner 决定；`source=orca`，`proof` 写可追溯原生事项、审批或当前 Chat 原文依据（无消息 ID 时记录原文及可核对时间，不编造 ID）。Harness 自动附当前原生 Chat ID；身份与授权内容仍由 Coordinator 按入站规则核实。
 - 按已核验授权范围一次登记，无需重复点 Orca。Coordinator 只处理同 Run/Task 对应 pending Gate，按当前版 `gate-resolve --id <gate_id> --resolution <实际决定及原消息引用>` 提交并复核状态和范围。工具安全确认仍适用。
 
 **写锁**　派单前同一 SQLite 事务登记参数、预算和逐仓跨 Run 互斥锁。同 Task 首次启动、以同一失败 Dispatch 为父的重试各限一次登记。Task、Dispatch、消息状态归 Orca。

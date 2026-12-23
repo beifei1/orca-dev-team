@@ -19,7 +19,7 @@ import sys
 import tempfile
 
 from harness import (get_target, launch, orca_command, orca_read, project_policy, read_policy, record_index,
-                     require_local_dispatch, task_rows)
+                     require_current_run, require_local_dispatch, task_rows)
 from harness_state import DEFAULT_STATE, connect
 from permissions import contain_command
 from validate import (InvalidData, check, check_compact_spec, load_validators, native_field,
@@ -364,9 +364,10 @@ def main():
         plan = read_json(args.plan)
         check(plan, plan_validator, "质量门禁配置")
         policy = read_policy()
+        orca = orca_command()
         if args.mode == "start":
             require_local_dispatch(policy)
-        orca = orca_command()
+            require_current_run(orca, plan["run_id"])
         report, target = qualify(orca, plan, spec_validator, result_validator, args.mode, policy)
         print(json.dumps(report, ensure_ascii=False), file=sys.stderr if args.mode == "start" else sys.stdout, flush=True)
         if args.mode == "start":

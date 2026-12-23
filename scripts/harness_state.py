@@ -1,4 +1,4 @@
-"""持久化入站认领、审批绑定、派单请求、仓库写锁与启动预算。
+"""持久化审批绑定、派单请求、仓库写锁与启动预算。
 
 作者：wangzhichao
 创建日期：2026-12-08
@@ -12,7 +12,6 @@ import os
 from pathlib import Path
 import sqlite3
 import time
-from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 
@@ -31,11 +30,6 @@ CREATE INDEX IF NOT EXISTS launch_budget ON dispatches(created_at, project);
 CREATE TABLE IF NOT EXISTS repo_locks (
     repo_id TEXT PRIMARY KEY, run_id TEXT NOT NULL, task_id TEXT NOT NULL, retry_of TEXT NOT NULL,
     FOREIGN KEY(run_id, task_id, retry_of) REFERENCES dispatches(run_id, task_id, retry_of)
-);
-CREATE TABLE IF NOT EXISTS inbox_claims (
-    source TEXT NOT NULL, tenant TEXT NOT NULL, chat TEXT NOT NULL, message TEXT NOT NULL,
-    token TEXT NOT NULL, run_id TEXT, created_at INTEGER NOT NULL,
-    PRIMARY KEY(source, tenant, chat, message)
 );
 CREATE TABLE IF NOT EXISTS approvals (
     action_id TEXT PRIMARY KEY, decision TEXT NOT NULL, actor TEXT NOT NULL,
@@ -122,45 +116,6 @@ def get_attempt(db, key):
 def active_attempts(db):
     return [dict(row) for row in db.execute(
         "SELECT * FROM dispatches WHERE state IN ('reserved', 'unknown', 'started') ORDER BY created_at"
-    )]
-
-
-def claim_event(db, key):
-    with transaction(db):
-        token = uuid4().hex
-        cursor = db.execute(
-            "INSERT INTO inbox_claims(source, tenant, chat, message, token, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-            " ON CONFLICT(source, tenant, chat, message) DO NOTHING", (*key, token, int(time.time())),
-        )
-        if not cursor.rowcount:
-            row = db.execute(
-                "SELECT run_id FROM inbox_claims WHERE source=? AND tenant=? AND chat=? AND message=?", key,
-            ).fetchone()
-            return {"claimed": False, "run_id": row["run_id"]}
-        return {"claimed": True, "token": token, "run_id": None}
-
-
-def bind_event(db, key, token, run_id):
-    with transaction(db):
-        if db.execute(
-            "SELECT 1 FROM inbox_claims WHERE run_id=? AND (source<>? OR tenant<>? OR chat<>?) LIMIT 1",
-            (run_id, *key[:3]),
-        ).fetchone():
-            raise ValueError("Run 已绑定其他渠道、租户或会话，禁止混用回执目标")
-        cursor = db.execute(
-            "UPDATE inbox_claims SET run_id=? WHERE source=? AND tenant=? AND chat=? AND message=?"
-            " AND token=? AND (run_id IS NULL OR run_id=?)", (run_id, *key, token, run_id),
-        )
-        if not cursor.rowcount:
-            raise ValueError("入站认领令牌无效，或已绑定另外的 Run")
-    return {"run_id": run_id, "bound": True}
-
-
-def claim_routes(db, run_id):
-    """只读返回 Run 绑定的入站来源和回复目标，不含认领令牌。"""
-    return [dict(row) for row in db.execute(
-        "SELECT source, tenant, chat, message, created_at FROM inbox_claims WHERE run_id=? ORDER BY created_at, rowid",
-        (run_id,),
     )]
 
 

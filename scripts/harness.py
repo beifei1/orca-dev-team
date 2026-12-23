@@ -2,7 +2,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["jsonschema==4.26.0"]
 # ///
-"""实现本地 Orca 派单准入、幂等请求恢复和研发入口认领。
+"""实现本地 Orca 派单准入、原生 Run 核验及幂等请求恢复。
 
 作者：wangzhichao
 创建日期：2026-12-08
@@ -18,7 +18,7 @@ import subprocess
 import sys
 
 from harness_state import (
-    ROOT, DEFAULT_STATE, active_attempts, approval_id, claim_routes, connect,
+    ROOT, DEFAULT_STATE, active_attempts, approval_id, connect,
     get_attempt, record_approval, reserve, update_attempt,
 )
 from permissions import assert_admission
@@ -83,6 +83,19 @@ def orca_read(orca, *args):
     envelope = json.loads(result.stdout)
     require(native_field(envelope, "ok", label) is True, f"{label} 返回失败")
     return native_field(envelope, "result", label)
+
+
+def require_current_run(orca, run_id):
+    current = orca_read(orca, "orchestration", "run-current", "--full").get("run")
+    require(isinstance(current, dict) and current.get("id") == run_id,
+            "当前 Orca 会话未绑定指定 Run，请回原研发支线核对")
+
+
+def approval_proof(reference):
+    session = os.environ.get("ORCA_AGENT_SESSION_ID", "").strip()
+    require(bool(session), "合并审批缺少当前 Orca Chat 身份")
+    require(bool(reference.strip()), "合并审批缺少原始消息引用")
+    return json.dumps({"session_id": session, "reference": reference}, ensure_ascii=False, sort_keys=True)
 
 
 def record_index(rows, label):
@@ -262,6 +275,7 @@ def placement(orca, args, spec):
 
 def launch(db, orca, args, spec, policy, *, gated=False):
     require_local_dispatch(policy)
+    require_current_run(orca, args.run)
     require(gated or spec["task_type"] != "merge", "合并派单必须经过候选质量门禁")
     if not gated and spec["task_type"] in {"code_review", "test"}:
         repo_ids = {repo["repo_id"] for repo in spec["repositories"]}
@@ -329,15 +343,12 @@ def parse_args():
         if mode is not approve:
             mode.add_argument("--retry-of", type=identity)
     modes.add_parser("reconcile-all", help="只读核对所有活跃派单，并释放已确认退出的写锁")
-    modes.add_parser("routes", help="只读查 Run 的历史入站来源及回复目标").add_argument("--run", required=True, type=identity)
     return parser.parse_args()
 
 
 def handle(args, db, orca):
     if args.mode == "init":
         return {"initialized": str(DEFAULT_STATE)}
-    if args.mode == "routes":
-        return {"run_id": args.run, "routes": claim_routes(db, args.run)}
     if args.mode == "reconcile-all":
         observed = []
         for row in active_attempts(db):
@@ -359,10 +370,12 @@ def handle(args, db, orca):
         require(spec["task_type"] == "merge", "审批记录只用于已核实的合并 Task")
         approvers = project_policy(policy, spec["project"]).get("merge_approvers", {})
         require(args.actor in approvers.get(args.source, ()), "合并批准人未列入当前项目及审批来源白名单")
-        require(args.proof.strip(), "合并审批缺少原始消息引用")
-        return record_approval(db, approval_id(args.run, args.task, spec), args.actor, args.source, args.proof, args.decision)
+        require_current_run(orca, args.run)
+        return record_approval(db, approval_id(args.run, args.task, spec), args.actor, args.source,
+                               approval_proof(args.proof), args.decision)
     if args.mode == "replay":
         require_local_dispatch(read_policy())
+        require_current_run(orca, args.run)
     key = (args.run, args.task, args.retry_of or "")
     row = get_attempt(db, key)
     require(row is not None, "未登记此派单")
@@ -377,6 +390,7 @@ def handle(args, db, orca):
         require(native["state"] == "completed" or process_is_gone(row["owner_pid"]),
                 "原启动进程仍可能活跃，请等待原请求")
         command = json.loads(row["command"])
+        require_current_run(orca, args.run)
         update_attempt(db, key, "reserved", expected="unknown")
         return send_launch(db, key, [*command, "--retry-request", request])
     return {key: row[key] for key in ("run_id", "task_id", "request_id", "dispatch_id", "state")}

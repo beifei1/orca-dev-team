@@ -1,2 +1,4 @@
 /.openidea/
 /.harness/
+__pycache__/
+*.pyc

@@ -81,6 +81,8 @@ if verb == ("orchestration", "task-list"):
     if "--ready" in args:
         rows = [row for row in rows if row["status"] == "ready" and fixture["ready"]]
     data = {"tasks": list(rows)}
+elif verb == ("orchestration", "run-current"):
+    data = {"run": {"id": fixture.get("current_run", "run_fixture")}}
 elif verb == ("orchestration", "inbox"):
     data = {"messages": list(fixture["messages"].values())}
 elif verb == ("orchestration", "dispatch-show"):
@@ -254,6 +256,10 @@ sys.exit(quality_gate.main())
         args = json.loads(self.starts()[0])
         self.assertEqual(args[args.index("--task") + 1], "task_downstream")
         self.assertEqual(args[args.index("--worktree") + 1], f"id:{self.worktree_id}")
+
+    def test_other_native_run_cannot_start_gate(self):
+        self.fixture["current_run"] = "run_other"
+        self.assert_blocked("请回原研发支线")
 
     def test_check_reports_without_starting(self):
         result = self.invoke("check")

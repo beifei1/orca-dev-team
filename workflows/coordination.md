@@ -28,11 +28,11 @@
 
 ## Run、Task、Dispatch、Worker 与 Gate
 
-1. 独立事项确认后 `run-create` 并绑定唯一 Run ID。按角色、阶段、仓、依赖拆 Task。[校验](#建单与收件)后用 `task-create --run <id> --spec-file <path>` 提交原文件，Task ID 取原生行 `id`。
+1. 按[事项路由](intake.md#事项路由)在研发支线调用 `run-current`，仅首次无绑定且独立事项明确时 `run-create`。显式沿用当前支线的 Run ID。按角色、阶段、仓、依赖拆 Task。[校验](#建单与收件)后用 `task-create --run <id> --spec-file <path>` 提交原文件，Task ID 取原生行 `id`。
 2. `--deps` 只约束完成顺序。依赖质量结论时先验结构、建候补 Task，核实上游回执、对象、版本及适用 `PASS` 才放行。
-3. 需求确认、事前放行、高风险验收、合并审批等先核实当前端 Gate 能力。`gate-create --task <id>` 创建，`gate-list --run <id>` 核对。记录授权人明确决定、范围和证据，按需[处理对应 Gate](harness-operations.md#入站认领审批和恢复)。接口或状态不明时存原生事项，业务门禁满足前暂缓建单或启动。Gate 关闭仍须明确同意，拒绝或审批变更即停派。
+3. 需求确认、事前放行、高风险验收、合并审批等先核实当前端 Gate 能力。`gate-create --task <id>` 创建，`gate-list --run <id>` 核对。记录授权人明确决定、范围和证据，按需[处理对应 Gate](harness-operations.md#原生路由审批和恢复)。接口或状态不明时存原生事项，业务门禁满足前暂缓建单或启动。Gate 关闭仍须明确同意，拒绝或审批变更即停派。
 4. 从 `task-list --run <id> --ready` 选 Task，核 spec、前提、Gate、已有 Dispatch 和模型。本 Run 实现或修复候选的代码评审、独立测试、合并走[质量门禁](quality-gates.md)，其余本机任务走[受控派单](harness-operations.md#派单和权限)。关联 Bot 事项传 `--item <n>`。记 Task、Dispatch、工作区及实际 Agent。
-5. 按 Orca 唤醒处理回执、`ask`、退回和升级，按技能 `reply`。新输入先查事项、Run、已完成阶段和存活 Dispatch，额外执行走已验证原生 Task。启动失败或不明保留请求 ID，按当前版[恢复](harness-operations.md#入站认领审批和恢复)，存活不明禁重启。
+5. 按 Orca 唤醒处理回执、`ask`、退回和升级，按技能 `reply`。新输入先查事项、Run、已完成阶段和存活 Dispatch，额外执行走已验证原生 Task。启动失败或不明保留请求 ID，按当前版[恢复](harness-operations.md#原生路由审批和恢复)，存活不明禁重启。
 
 ## 结构化交接
 

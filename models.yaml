@@ -6,11 +6,11 @@ routes:
   Analyst:
     - scenario: 需求分析、设计
       agent: codex
-      model_id: GPT-6.2-Sol
+      model_id: gpt-6.2-sol
       effort: high
     - scenario: Bug 调查、复杂问题独立复核
       agent: codex
-      model_id: GPT-6.2-Sol
+      model_id: gpt-6.2-sol
       effort: high
 
   Executor:
@@ -21,25 +21,25 @@ routes:
       effort: default
     - scenario: 前端页面或 UI
       agent: antigravity
-      model_id: Gemini 4 Neon
+      model_id: gemini-4-neon
       effort: high
     - scenario: 复杂后端、事务、并发或跨仓重构
       agent: antigravity
-      model_id: Claude Opus 5.5
+      model_id: claude-opus-5-5
       effort: high
 
   Verifier:
     - scenario: 质量风险评审
       agent: codex
-      model_id: GPT-6.2-Sol
+      model_id: gpt-6.2-sol
       effort: default
     - scenario: 技术架构评审
       agent: antigravity
-      model_id: Gemini 4 Neon
+      model_id: gemini-4-neon
       effort: xhigh
     - scenario: 独立测试或回归
       agent: antigravity
-      model_id: Gemini 4 Neon
+      model_id: gemini-4-neon
       effort: high
 
   Coordinator:

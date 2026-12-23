@@ -6,6 +6,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -67,24 +68,35 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "权限白名单引用未登记"):
                 harness.read_policy()
 
-    def test_duplicate_event_is_claimed_once_and_binds_one_run(self):
-        key = ("feishu", "tenant", "chat", "msg")
+    def test_current_run_is_native_and_required(self):
+        with patch.object(harness, "orca_read", return_value={"run": {"id": "run_a"}}) as read:
+            harness.require_current_run(["orca"], "run_a")
+            read.assert_called_once_with(["orca"], "orchestration", "run-current", "--full")
+            with self.assertRaisesRegex(ValueError, "请回原研发支线"):
+                harness.require_current_run(["orca"], "run_b")
+        for response in ({"run": None}, {}):
+            with patch.object(harness, "orca_read", return_value=response):
+                with self.assertRaisesRegex(ValueError, "请回原研发支线"):
+                    harness.require_current_run(["orca"], "run_a")
 
-        def claim(_):
-            with state.connect(self.path) as db:
-                return state.claim_event(db, key)
-
-        with ThreadPoolExecutor(max_workers=8) as pool:
-            rows = list(pool.map(claim, range(16)))
-        winners = [row for row in rows if row["claimed"]]
-        self.assertEqual(len(winners), 1)
-        token = winners[0]["token"]
+    def test_historical_claims_are_not_recreated_or_removed(self):
         with state.connect(self.path) as db:
-            self.assertEqual(state.bind_event(db, key, token, "run_a")["run_id"], "run_a")
-            self.assertEqual(state.claim_event(db, key), {"claimed": False, "run_id": "run_a"})
-            with self.assertRaisesRegex(ValueError, "另外的 Run"):
-                state.bind_event(db, key, token, "run_b")
-            self.assertTrue(state.claim_event(db, ("feishu", "other", "chat", "msg"))["claimed"])
+            self.assertIsNone(db.execute("SELECT name FROM sqlite_master WHERE name='inbox_claims'").fetchone())
+            db.execute("CREATE TABLE inbox_claims (source TEXT, run_id TEXT)")
+            db.execute("INSERT INTO inbox_claims VALUES ('feishu', 'run_old')")
+            db.commit()
+        with state.connect(self.path) as db:
+            self.assertEqual(tuple(db.execute("SELECT * FROM inbox_claims").fetchone()), ("feishu", "run_old"))
+
+    def test_approval_proof_includes_native_chat(self):
+        with patch.dict(os.environ, {"ORCA_AGENT_SESSION_ID": "orca_session_id:fixture"}):
+            proof = json.loads(harness.approval_proof("item:42"))
+            self.assertEqual(proof, {"session_id": "orca_session_id:fixture", "reference": "item:42"})
+            with self.assertRaisesRegex(ValueError, "原始消息引用"):
+                harness.approval_proof(" ")
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "Chat 身份"):
+                harness.approval_proof("item:42")
 
     def test_repository_write_lock_serializes_across_runs(self):
         def reserve(index):
@@ -221,13 +233,18 @@ class HarnessTests(unittest.TestCase):
                 self.assertEqual(harness.send_launch(db, self.key, ["orca", "worker-start"]), 3)
             with (
                 patch.object(harness, "worker_ids", return_value=[]),
-                patch.object(harness, "orca_read", return_value={"requestId": "req_native", "state": "absent"}),
+                patch.object(harness, "orca_read", side_effect=[
+                    {"run": {"id": self.key[0]}}, {"requestId": "req_native", "state": "absent"},
+                ]),
             ):
                 with self.assertRaisesRegex(ValueError, "缺少可回放"):
                     harness.handle(options, db, ["orca"])
             with (
                 patch.object(harness, "worker_ids", return_value=[]),
-                patch.object(harness, "orca_read", return_value={"requestId": "req_native", "state": "completed"}),
+                patch.object(harness, "orca_read", side_effect=[
+                    {"run": {"id": self.key[0]}}, {"requestId": "req_native", "state": "completed"},
+                    {"run": {"id": self.key[0]}},
+                ]),
                 patch.object(harness.subprocess, "run", return_value=recovered) as command,
             ):
                 self.assertEqual(harness.handle(options, db, ["orca"]), 0)
