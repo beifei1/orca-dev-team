@@ -11,7 +11,16 @@ routes:
     - scenario: Bug 调查、复杂问题独立复核
       agent: codex
       model_id: gpt-6.2-sol
+      effort: medium
+    # 2026-12-28 飞书用户授权：Codex 额度不足时替代，限 assess-* 三项目（策略白名单同步）。
+    - scenario: 额度不足替代（用户授权）
+      agent: antigravity
+      model_id: gemini-4-neon
       effort: high
+    - scenario: 额度不足末位候选（用户授权）
+      agent: qoder
+      model_id: default
+      effort: default
 
   Executor:
     # Qoder Worker 启动方式尚未核验。
@@ -38,9 +47,9 @@ routes:
       model_id: gpt-6.2-sol
       effort: high
     - scenario: 独立测试或回归
-      agent: qoder
-      model_id: default
-      effort: default
+      agent: codex
+      model_id: gpt-6.2-sol
+      effort: medium
 
   Coordinator:
     - scenario: 总监 Bot 现有绑定

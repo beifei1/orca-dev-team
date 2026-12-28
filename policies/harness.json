@@ -283,7 +283,9 @@
           ],
           "agents": [
             "codex",
-            "grok"
+            "grok",
+            "antigravity",
+            "qoder"
           ],
           "authorization_modes": [
             "read_only"
@@ -350,7 +352,9 @@
           ],
           "agents": [
             "codex",
-            "grok"
+            "grok",
+            "antigravity",
+            "qoder"
           ],
           "authorization_modes": [
             "read_only"
@@ -417,7 +421,9 @@
           ],
           "agents": [
             "codex",
-            "grok"
+            "grok",
+            "antigravity",
+            "qoder"
           ],
           "authorization_modes": [
             "read_only"
