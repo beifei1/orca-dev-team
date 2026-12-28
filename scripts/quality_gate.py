@@ -144,11 +144,34 @@ def check_evidence(orca, plan, tasks, target, validators, delivery_check, requir
     return receipts
 
 
-def require_candidate_set(tasks, target, planned):
+def require_candidate_set(orca, tasks, target, planned):
     for task in tasks.values():
         if task["status"] in {"cancelled", "canceled", "abandoned"}:
             continue
-        spec = task_spec(task)
+        try:
+            spec = task_spec(task)
+        except InvalidData:
+            raw = task.get("spec")
+            if (task["status"] != "completed" or not isinstance(raw, str)
+                    or not raw.strip() or raw.lstrip().startswith(("{", "["))):
+                raise
+            # Orca 原生 follow-up 以纯文本保存补正指令，原结构化 Task 仍参与仓库集合核验。
+            data = orca_read(orca, "orchestration", "dispatch-show", "--task", task["id"], "--full")
+            dispatch = native_field(data, "dispatch", "Orca Dispatch")
+            require(dispatch.get("task_id") == task["id"] and dispatch.get("run_id") == task["run_id"]
+                    and dispatch.get("status") == "completed" and dispatch.get("follow_up_of_dispatch_id"),
+                    f"非结构化 Task 缺少已结算的原生 follow-up 证据：{task['id']}")
+            parent_id = dispatch["follow_up_of_dispatch_id"]
+            parent = orca_read(orca, "orchestration", "worker-show", "--dispatch", parent_id, "--full")
+            parent = native_field(parent, "dispatch", "Orca 原始 Dispatch")
+            original = tasks.get(parent.get("taskId"))
+            require(parent.get("id") == parent_id and parent.get("runId") == task["run_id"]
+                    and parent.get("status") == "completed" and original is not None
+                    and original["run_id"] == task["run_id"] and original["status"] == "completed"
+                    and isinstance(task_spec(original), dict),
+                    f"非结构化 follow-up 缺少同 Run 的原结构化 Task：{task['id']}")
+            continue
+        require(isinstance(spec, dict), f"Orca Task /spec 必须为 JSON 对象：{task['id']}")
         if (spec.get("task_type") in PRODUCER_TYPES and spec.get("project") == target["project"]
                 and spec.get("revision_id") == target.get("revision_id")):
             missing = repos_by_id(spec).keys() - planned
@@ -284,7 +307,7 @@ def qualify(orca, plan, spec_validator, result_validator, mode, policy):
     required = set(plan["required_verification"])
     require_joint_test = bool(plan.get("require_joint_test"))
     if final_gate:
-        require_candidate_set(tasks, target, plan["repositories"].keys())
+        require_candidate_set(orca, tasks, target, plan["repositories"].keys())
         require_joint_test |= len(plan["repositories"]) > 1
     paths = {}
     protected_change = False
@@ -318,7 +341,7 @@ def qualify(orca, plan, spec_validator, result_validator, mode, policy):
         check_head(path, plan["repositories"][repo_id]["candidate_sha"])
     latest = task_rows(orca, run_id)
     if final_gate:
-        require_candidate_set(latest, target, plan["repositories"].keys())
+        require_candidate_set(orca, latest, target, plan["repositories"].keys())
     for upstream in plan["evidence_tasks"]:
         require(upstream in latest and all(latest[upstream][key] == tasks[upstream][key]
                                            for key in ("status", "spec", "result")),

@@ -87,6 +87,11 @@ elif verb == ("orchestration", "inbox"):
     data = {"messages": list(fixture["messages"].values())}
 elif verb == ("orchestration", "dispatch-show"):
     data = {"dispatch": fixture["dispatches"][args[args.index("--task") + 1]]}
+elif verb == ("orchestration", "worker-show"):
+    dispatch_id = args[args.index("--dispatch") + 1]
+    dispatch = next(d for d in fixture["dispatches"].values() if d["id"] == dispatch_id)
+    data = {"dispatch": {"id": dispatch_id, "taskId": dispatch["task_id"],
+                         "runId": dispatch["run_id"], "status": dispatch["status"]}}
 elif verb == ("orchestration", "worker-list"):
     data = {"workers": [], "page": {"hasMore": False, "nextCursor": None}}
 elif verb == ("worktree", "show"):
@@ -295,6 +300,34 @@ sys.exit(quality_gate.main())
         self.add_code_review("task_review", self.version)
         result = self.invoke("check")
         self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_final_gate_accepts_completed_native_text_follow_up(self):
+        self.plan["task_id"] = "task_producer"
+        follow_up = self.task_row("task_follow_up", "analysis", "Analyst", self.version, "completed")
+        follow_up["spec"] = "补正原 Task 的结构化回执"
+        self.report(follow_up, {"summary": "supplement"})
+        dispatch = self.fixture["dispatches"]["task_follow_up"]
+        dispatch["follow_up_of_dispatch_id"] = "ctx_task_producer"
+        result = self.invoke("check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        # 补正 Task 不能当作候选证据，也不能掩盖普通或损坏的 Task spec。
+        self.plan["evidence_tasks"].append("task_follow_up")
+        result = self.invoke("check")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("JSON 无效", result.stderr)
+        self.plan["evidence_tasks"].remove("task_follow_up")
+
+        del dispatch["follow_up_of_dispatch_id"]
+        result = self.invoke("check")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("原生 follow-up 证据", result.stderr)
+
+        dispatch["follow_up_of_dispatch_id"] = "ctx_task_producer"
+        follow_up["spec"] = '{"task_type": "fix"'
+        result = self.invoke("check")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn("JSON 无效", result.stderr)
 
     def test_bad_receipt_and_stale_candidate_never_start(self):
         self.add_producer(invalid=True)
