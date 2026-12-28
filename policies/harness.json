@@ -9,6 +9,9 @@
       "merge_approvers": {
         "orca": [
           "owner"
+        ],
+        "feishu": [
+          "owner"
         ]
       },
       "roles": {
@@ -138,6 +141,9 @@
       "merge_approvers": {
         "orca": [
           "owner"
+        ],
+        "feishu": [
+          "owner"
         ]
       },
       "roles": {
@@ -205,6 +211,9 @@
       "merge_approvers": {
         "orca": [
           "owner"
+        ],
+        "feishu": [
+          "owner"
         ]
       },
       "roles": {
@@ -271,6 +280,9 @@
       ],
       "merge_approvers": {
         "orca": [
+          "owner"
+        ],
+        "feishu": [
           "owner"
         ]
       },
@@ -341,6 +353,9 @@
       "merge_approvers": {
         "orca": [
           "owner"
+        ],
+        "feishu": [
+          "owner"
         ]
       },
       "roles": {
@@ -409,6 +424,9 @@
       ],
       "merge_approvers": {
         "orca": [
+          "owner"
+        ],
+        "feishu": [
           "owner"
         ]
       },

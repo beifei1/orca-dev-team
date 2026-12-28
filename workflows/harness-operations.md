@@ -33,13 +33,13 @@ uv run --script "$harness" launch --run "$run_id" --task "$first_write_task" --a
 
 **日常派单**　按[日常研发](intake.md#日常研发)登记请求和范围。分析、设计、调查、评审和测试使用 `read_only`，实现和修复使用 `authorized_write`，明确填写 `authorization.scope`。均不调用 `approval-record`。按已获准的模型和运行端派单，无需飞书发信人另证身份。
 
-**合并审批**　按[来源与审批](intake.md#来源与审批)及[交付](delivery.md)核原消息后登记，绑定 Run、Task、当前原生 Chat 和完整 spec。登记及派单均查项目、来源的 `merge_approvers`。旧记录凭有效原审批重登，冲突拦截。
+**合并审批**　按[来源与审批](intake.md#来源与审批)及[交付](delivery.md)核原消息后登记，绑定 Run、Task、当前原生 Chat 和完整 spec。登记及派单均查项目、来源的 `merge_approvers`。推送远端授权可在飞书私聊或群组中作出，登记时 `--source feishu`，`proof` 写飞书原消息引用；与 Orca 原生审批等效，不重复确认。旧记录凭有效原审批重登，冲突拦截。
 
 ```sh
 uv run --script "$harness" approval-record --run "$run_id" --task "$merge_task" --actor owner --source orca --proof "$native_message_ref" --decision approved
 ```
 
-- 合并审批仅登记已核验的 owner 决定；`source=orca`，`proof` 写可追溯原生事项、审批或当前 Chat 原文依据（无消息 ID 时记录原文及可核对时间，不编造 ID）。Harness 自动附当前原生 Chat ID；身份与授权内容仍由 Coordinator 按入站规则核实。
+- 合并审批仅登记已核验的 owner 决定；`source` 取 `orca` 或 `feishu`（飞书私聊/群组授权），`proof` 写可追溯原生事项、审批、当前 Chat 原文或飞书原消息引用（无消息 ID 时记录原文及可核对时间，不编造 ID）。Harness 自动附当前原生 Chat ID；身份与授权内容仍由 Coordinator 按入站规则核实，飞书授权须核实发送者为项目 `merge_approvers.feishu` 所列授权人。
 - 按已核验授权范围一次登记，无需重复点 Orca。Coordinator 只处理同 Run/Task 对应 pending Gate，按当前版 `gate-resolve --id <gate_id> --resolution <实际决定及原消息引用>` 提交并复核状态和范围。工具安全确认仍适用。
 
 **写锁**　派单前同一 SQLite 事务登记参数、预算和逐仓跨 Run 互斥锁。同 Task 首次启动、以同一失败 Dispatch 为父的重试各限一次登记。Task、Dispatch、消息状态归 Orca。

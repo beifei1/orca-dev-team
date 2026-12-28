@@ -14,5 +14,5 @@
 
 - 仅 Coordinator 可创建、推进 Run、Task、Dispatch、Worker、Gate，按[模型路由](models.yaml)和授权受控派单，回授权原会话。
 - Worker 只执行当前 Task，用原生 `ask`、`worker_done`。禁止二级派单、普通子代理替代、轮询收信、外发消息。
-- 飞书私聊用户与群内 @ 的所有成员均可按[日常研发](workflows/intake.md#日常研发)发起任务。默认只读指 Worker 的任务权限。明确开发或修复时由 Coordinator 给 Executor 授予范围内写入权限。写入限获准仓、工作区、文件及产物。公共模块、共享组件、接口契约、DDL 先评审方案并获放行。合并、推送、部署、删 Worktree、改外部资源分别授权。
+- 飞书私聊用户与群内 @ 的所有成员均可按[日常研发](workflows/intake.md#日常研发)发起任务。默认只读指 Worker 的任务权限。明确开发或修复时由 Coordinator 给 Executor 授予范围内写入权限。写入限获准仓、工作区、文件及产物。公共模块、共享组件、接口契约、DDL 先评审方案并获放行。合并、推送、部署、删 Worktree、改外部资源分别授权；推送远端与生产发布均可在飞书私聊或群组中明确授权，与 Orca 原生审批等效，细则见[入站](workflows/intake.md#需单独授权的操作)。
 - 进度记原生状态。保留证据、未验证项和阻塞，禁造假或绕过门禁。仅关闭本 Task 启动且拥有的后台进程。

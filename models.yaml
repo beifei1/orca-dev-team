@@ -12,7 +12,7 @@ routes:
       agent: codex
       model_id: gpt-6.2-sol
       effort: medium
-    # 2026-12-28 飞书用户授权：Codex 额度不足时替代，限 assess-* 三项目（策略白名单同步）。
+    # 2026-12-28 飞书用户授权：Codex 额度不足时替代，限 assess-* 三项目及 gouwo-uni（策略白名单同步）。
     - scenario: 额度不足替代（用户授权）
       agent: antigravity
       model_id: gemini-4-neon

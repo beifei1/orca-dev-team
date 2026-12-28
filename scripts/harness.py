@@ -335,7 +335,7 @@ def parse_args():
     approve = modes.add_parser("approval-record", help="记录 Coordinator 已核实的合并审批")
     approve.add_argument("--actor", required=True, type=identity)
     approve.add_argument("--proof", required=True)
-    approve.add_argument("--source", required=True, choices=["orca"])
+    approve.add_argument("--source", required=True, choices=["orca", "feishu"])
     approve.add_argument("--decision", required=True, choices=["approved", "denied"])
     for mode in (start, approve, modes.add_parser("reconcile"), modes.add_parser("replay")):
         mode.add_argument("--run", required=True, type=identity)
