@@ -50,7 +50,7 @@ def read_policy():
                 and set(repo_ids) <= registry[project_id]["repositories"].keys(),
                 f"权限白名单引用未登记或重复的 Repo UUID：{project_id}")
         approvers = settings.get("merge_approvers", {})
-        require(isinstance(approvers, dict) and approvers.keys() <= {"orca"}
+        require(isinstance(approvers, dict) and approvers.keys() <= {"orca", "feishu"}
                 and all(isinstance(actors, list) and all(isinstance(actor, str) and actor.strip() for actor in actors)
                         for actors in approvers.values()), f"合并批准人白名单无效：{project_id}")
     registered_ids = {repo_id for project in registry.values() for repo_id in project["repositories"]}

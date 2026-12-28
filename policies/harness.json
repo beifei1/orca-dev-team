@@ -225,7 +225,8 @@
           ],
           "agents": [
             "codex",
-            "grok"
+            "grok",
+            "antigravity"
           ],
           "authorization_modes": [
             "read_only"
