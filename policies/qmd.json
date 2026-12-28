@@ -68,13 +68,60 @@
           ]
         }
       ]
+    },
+    {
+      "id": "assess-backend",
+      "context": "任务驱动系统（BoltAssess）Java 后端，涵盖版本、需求、任务、绩效、考勤、预算、风险、月结与系统权限管理。",
+      "sources": [
+        {
+          "repo_id": "d14e9f22-134a-4122-a0b6-266bc6460059",
+          "ref": "refs/remotes/origin/master",
+          "baseline": "ff7c3221fa5a3ea899f54dc4bacda24d6e36a51e",
+          "documents": [
+            "README.md",
+            "AGENTS.md",
+            "docs/delivery/repo-context.md",
+            "docs/comet/specs/mcp-gateway/spec.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assess-mcp-gateway",
+      "context": "任务驱动系统 MCP 网关，以 Streamable HTTP 提供查询与任务写入 MCP 工具，支持网页 Token、OAuth 2.1 与 API Key 认证。",
+      "sources": [
+        {
+          "repo_id": "894f6a73-44d9-4cf3-a2a3-543b806f83fd",
+          "ref": "refs/remotes/origin/master",
+          "baseline": "f40b801c0a164ccdb46c8720a8ba15d29a301b5a",
+          "documents": [
+            "README.md",
+            "docs/comet/specs/mcp-api-key/spec.md",
+            "docs/comet/specs/mcp-task-write/spec.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "assess-front",
+      "context": "任务驱动系统 Vue 3 前端管理端，涵盖工作台、版本、需求、任务、绩效考核、月结、数字化预算与 MCP 授权/API Key 页面。",
+      "sources": [
+        {
+          "repo_id": "4af1fda6-871c-4346-b6f7-83a53e075d56",
+          "ref": "refs/remotes/origin/master",
+          "baseline": "4feb86705e0e148de9e6ad5f508a9f9a0cf5bbe5",
+          "documents": [
+            "README.md"
+          ]
+        }
+      ]
     }
   ],
   "knowledge": {
     "root": "~/knowledge",
     "config": "~/.config/qmd/index.yml",
     "database": "~/.cache/qmd/index.sqlite",
-    "config_sha256": "39f046ed12eb4e6fc65ad037870a4005f20d941df272c8ec476569e049b949d7",
+    "config_sha256": "e16e7bad8bae94943aee2d4e6834771998294f1022cf0e73a6cb012ab6e1d7b8",
     "shared_collection": "knowledge-shared"
   }
 }

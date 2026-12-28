@@ -263,6 +263,207 @@
           ]
         }
       }
+    },
+    "assess-backend": {
+      "project": "assess-backend",
+      "repositories": [
+        "d14e9f22-134a-4122-a0b6-266bc6460059"
+      ],
+      "merge_approvers": {
+        "orca": [
+          "owner"
+        ]
+      },
+      "roles": {
+        "Analyst": {
+          "task_types": [
+            "analysis",
+            "design",
+            "investigation"
+          ],
+          "agents": [
+            "codex",
+            "grok"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Executor": {
+          "task_types": [
+            "implementation",
+            "fix",
+            "merge"
+          ],
+          "agents": [
+            "qoder",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "authorized_write"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Verifier": {
+          "task_types": [
+            "design_review",
+            "plan_review",
+            "code_review",
+            "test"
+          ],
+          "agents": [
+            "grok",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        }
+      }
+    },
+    "assess-mcp-gateway": {
+      "project": "assess-mcp-gateway",
+      "repositories": [
+        "894f6a73-44d9-4cf3-a2a3-543b806f83fd"
+      ],
+      "merge_approvers": {
+        "orca": [
+          "owner"
+        ]
+      },
+      "roles": {
+        "Analyst": {
+          "task_types": [
+            "analysis",
+            "design",
+            "investigation"
+          ],
+          "agents": [
+            "codex",
+            "grok"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Executor": {
+          "task_types": [
+            "implementation",
+            "fix",
+            "merge"
+          ],
+          "agents": [
+            "qoder",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "authorized_write"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Verifier": {
+          "task_types": [
+            "design_review",
+            "plan_review",
+            "code_review",
+            "test"
+          ],
+          "agents": [
+            "grok",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        }
+      }
+    },
+    "assess-front": {
+      "project": "assess-front",
+      "repositories": [
+        "4af1fda6-871c-4346-b6f7-83a53e075d56"
+      ],
+      "merge_approvers": {
+        "orca": [
+          "owner"
+        ]
+      },
+      "roles": {
+        "Analyst": {
+          "task_types": [
+            "analysis",
+            "design",
+            "investigation"
+          ],
+          "agents": [
+            "codex",
+            "grok"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Executor": {
+          "task_types": [
+            "implementation",
+            "fix",
+            "merge"
+          ],
+          "agents": [
+            "qoder",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "authorized_write"
+          ],
+          "environments": [
+            "local"
+          ]
+        },
+        "Verifier": {
+          "task_types": [
+            "design_review",
+            "plan_review",
+            "code_review",
+            "test"
+          ],
+          "agents": [
+            "grok",
+            "antigravity",
+            "codex"
+          ],
+          "authorization_modes": [
+            "read_only"
+          ],
+          "environments": [
+            "local"
+          ]
+        }
+      }
     }
   },
   "budgets": {

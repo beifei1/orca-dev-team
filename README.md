@@ -95,4 +95,4 @@ python3 scripts/project_registry.py bbc-base-java --document MODULES.md
 - [结构化交接协议](workflows/coordination.md#结构化交接) — Task、Worker 回执和决策信号。
 - [知识维护手册](workflows/knowledge-maintenance.md#命令与维护) — 增量同步、索引和检查点管理。
 
-当前注册项目为 BBC Java 后端（`bbc-base-java`）、BBC Vue 管理端（`bbc-base-vue-m`）、此刻 App Java 后端（`ruoyi-fast-service`）、此刻 App uni-app 前端（`gouwo-uni`）。具体配置以 [projects.json](projects.json) 为准。
+当前注册项目为 BBC Java 后端（`bbc-base-java`）、BBC Vue 管理端（`bbc-base-vue-m`）、此刻 App Java 后端（`ruoyi-fast-service`）、此刻 App uni-app 前端（`gouwo-uni`）、任务驱动系统 Java 后端（`assess-backend`）、任务驱动系统 MCP 网关（`assess-mcp-gateway`）、任务驱动系统 Vue 前端（`assess-front`）。具体配置以 [projects.json](projects.json) 为准。

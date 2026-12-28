@@ -48,6 +48,42 @@
           "default_baseline_branch": "master"
         }
       }
+    },
+    "assess-backend": {
+      "title": "任务驱动系统 Java 后端",
+      "qmd_collection": "assess-backend",
+      "default_baseline_branch": "master",
+      "repositories": {
+        "d14e9f22-134a-4122-a0b6-266bc6460059": {
+          "name": "assess-backend",
+          "path": "~/fh_workspace/assess_backend",
+          "default_baseline_branch": "master"
+        }
+      }
+    },
+    "assess-mcp-gateway": {
+      "title": "任务驱动系统 MCP 网关",
+      "qmd_collection": "assess-mcp-gateway",
+      "default_baseline_branch": "master",
+      "repositories": {
+        "894f6a73-44d9-4cf3-a2a3-543b806f83fd": {
+          "name": "assess-mcp-gateway",
+          "path": "~/fh_workspace/assess-mcp-gateway",
+          "default_baseline_branch": "master"
+        }
+      }
+    },
+    "assess-front": {
+      "title": "任务驱动系统 Vue 前端",
+      "qmd_collection": "assess-front",
+      "default_baseline_branch": "master",
+      "repositories": {
+        "4af1fda6-871c-4346-b6f7-83a53e075d56": {
+          "name": "assess-front",
+          "path": "~/WebstormProjects/assess_front",
+          "default_baseline_branch": "master"
+        }
+      }
     }
   }
 }

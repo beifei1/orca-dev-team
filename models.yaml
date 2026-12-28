@@ -38,9 +38,9 @@ routes:
       model_id: gpt-6.2-sol
       effort: high
     - scenario: 独立测试或回归
-      agent: codex
-      model_id: gpt-6.2-sol
-      effort: medium
+      agent: qoder
+      model_id: default
+      effort: default
 
   Coordinator:
     - scenario: 总监 Bot 现有绑定
