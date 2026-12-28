@@ -8,8 +8,8 @@
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 团队公共规范及 Agent 加载入口。按角色、Task 和当前阶段读取规则。 |
 | Orca Home · 研发总监 | 统一协调、咨询、查进度，为独立研发事项创建支线及 Run。 |
-| 微信 / QQ owner 私聊 | 经官方 Bridge 接入，支持研发、审批、追问和事项接续。 |
-| QQ 群聊 / 非 owner | 仅经授权、隔离的会话提供公开咨询和状态摘要。 |
+| 飞书 owner 私聊 | 唯一外部入口为 Feishu Agent Bridge 的「狗头军师」，支持咨询、研发和追问。原生审批留在 Orca。 |
+| 飞书群聊 / 非 owner | 仅经授权、隔离的会话提供公开咨询和状态摘要。 |
 
 详见[入站路由与渠道隔离](workflows/intake.md)。原生调度加载匹配运行端的 `orca-cli`、`orchestration` 技能，`SOUL.md` 定身份，Task 定授权。
 
