@@ -1,15 +1,15 @@
 # 飞书和 Orca 机器人配置
 
-先按[安装说明](INSTALL.md#接入项目)登记一个项目，打开 Orca Home，确认研发总监能回答项目问题。准备一台运行 Orca 的 Mac、企业飞书账号和能审批应用的管理员。飞书通过长连接收消息，保持 Orca 运行、电脑联网即可。
+先按[安装说明](AI_INSTALL.md#5-创建和恢复-orca-机器人)创建或复用研发总监。没有项目可先在 Orca Home 验证身份，接入项目后再验派单。准备一台运行 Orca 的 Mac、企业飞书账号和能审批应用的管理员。飞书通过长连接收消息，保持 Orca 运行、电脑联网即可。
 
 只想配置内部机器人？直接看[其他机器人](#其他机器人)。
 
 ## 1. 打开飞书插件
 
-1. 打开 Mac 的「终端」，运行 `orca plugin list`。找 `local.feishu-agent-bridge`。已启用就跳到第 3 步。
-2. 初次安装时，向团队管理员索取已审核的插件目录，里面应有 `orca-plugin.json` 和构建好的 `dist`。在终端输入 `orca plugin install `（末尾留空格），把目录拖进终端，按回车。核对权限和指纹，按终端提示加 `--approve` 和实际指纹重新执行。若已安装但停用，运行 `orca plugin enable local.feishu-agent-bridge`，按提示确认。
+1. 打开 Mac 的「终端」，运行 `orca plugin list --environment local --json`。找 `local.feishu-agent-bridge`。已运行且核实版本和来源后跳到第 3 步。
+2. 初次安装按[随附插件的校验和安装步骤](AI_INSTALL.md#先查后装)解包、核对内容及权限，按 Orca 当次指纹授权。若已安装但停用，核实来源后运行 `orca plugin enable local.feishu-agent-bridge --environment local --json`，按提示确认。
 3. 在 Orca 左侧打开「狗头军师(研发总监)」工作区。顶部标签栏点「+」→「Feishu Agent Bridge」。也可按 ⌘⇧P 搜索插件名。
-4. 点「接入第一个机器人」。已有机器人时点列表旁的「+」。新建应用走[扫码接入](#扫码接入)，已有企业自建应用走[手动接入](#手动接入)。
+4. 先按企业应用和工作区 ID 检查已有绑定，面板别名可能不同。仅缺少目标时点「接入第一个机器人」或列表旁的「+」。新建应用走[扫码接入](#扫码接入)，已有企业自建应用走[手动接入](#手动接入)。
 
 团队入口要求插件 ID 为 `local.feishu-agent-bridge`。社区仓库 `evanbiz08/feishu-agent-bridge` 安装后 ID 不同。若列表里有两个版本，核对插件 ID，避免两个实例同时连接同一应用。换版本或名称时先核实[入站绑定](workflows/intake.md)。
 
@@ -82,12 +82,14 @@
 
 ### 新增 Orca 内部 Bot
 
+首个总监的完整身份模板、从已有 Bot Chat 提出创建卡片、复用现有实例及修改绑定，见 [AI 安装手册](AI_INSTALL.md#5-创建和恢复-orca-机器人)。
+
 1. 在 Orca Home 打开 Bot 列表，选择已有 Bot 或新建。每个职责单独配置名称、工作区、Agent 和模型。工作区应能读取团队仓库和职责所需的项目目录。
 2. 在各 Bot 的 `SOUL.md` 或启动指令中写入下表对应内容，将路径换成实际路径。只给该职责需要的权限。
 
 | 名称 | 可复制的启动指令 |
 | --- | --- |
-| 知识库管理员 | 你是知识库管理员。读取 ~/orca-team/orca-dev-team/workflows/knowledge-maintenance.md，按规定来源维护知识和 QMD，收到交接后回报结果。 |
+| 知识库管理 | 你是知识库管理员。读取 ~/orca-team/orca-dev-team/workflows/knowledge-maintenance.md，按规定来源维护知识和 QMD，收到交接后回报结果。 |
 | 运维管理 | 你是运维管理。读取 ~/orca-team/orca-dev-team/workflows/release.md，仅处理获批的生产发布交接，核对仓库、版本、授权和 Jenkins Job。 |
 | 屎壳郎(工作区清理) | 你是工作区清理 Bot。读取 ~/orca-team/orca-dev-team/workflows/delivery.md 的清理和关闭章节，只处理总监交接的获批 Worktree，复核后回报。 |
 

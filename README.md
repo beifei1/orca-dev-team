@@ -4,6 +4,8 @@
 
 ## 入口
 
+**交给其他人**　运行 `uv run --script scripts/portable.py pack "$HOME/orca-dev-team-portable.zip"` 生成通用包。对方解压后让 AI 执行 [AI_INSTALL.md](AI_INSTALL.md)。不带本机项目、模型授权、审批、派单状态和发布目标。没有项目可先验证 Home，有一个模型也能分角色派单。
+
 首次使用请读[安装与本机配置](INSTALL.md)。接入飞书或新增机器人请看[机器人配置步骤](BOTS.md)。已完成安装可直接看[精简使用说明](INSTALL.md#精简使用说明)和[切换本机模型](INSTALL.md#切换本机模型)。
 
 | 入口 | 用途 |
@@ -40,6 +42,7 @@
 | [scripts/](scripts/) | Harness、权限、校验、质量门禁、巡检、知识同步等执行组件。 |
 | [evaluations/](evaluations/) | 自动化测试，覆盖派单恢复、权限隔离、协议、质量门禁、监控及知识同步。 |
 | [schedules/](schedules/) | macOS LaunchAgent 配置，每 15 分钟执行 Harness 集中巡检。 |
+| [vendor/](vendor/) | 飞书桥接本地版的安装包、源码与开源声明，核验方法见 [AI 安装手册](AI_INSTALL.md#7-飞书桥接)。 |
 | [projects.md](projects.md) / [projects.json](projects.json) | 项目查询入口及注册表，映射项目 ID、Repo UUID、仓库路径、基线分支、QMD Collection。 |
 | [models.yaml](models.yaml) | 按角色及任务场景配置 Agent、Model、Effort 路由偏好。 |
 | `.harness/` | 本地运行数据，含派单、审批、写锁、告警的 SQLite 记录及巡检日志、知识同步检查点。 |
@@ -50,6 +53,8 @@
 
 | 脚本 | 作用 |
 | --- | --- |
+| [portable.py](scripts/portable.py) | 生成空白交付包、发现目标机项目和模型、预览并初始化获准配置。见[新机配置](AI_INSTALL.md#生成新机配置)。 |
+| [doctor.py](scripts/doctor.py) | 安装及修复自检。`uv run --script scripts/doctor.py --files-only` 查配置，省略选项核对本机 Orca 和项目，按需追加 `--feishu --qmd`。 |
 | [harness.py](scripts/harness.py) | 受控派单入口，核验当前 Run、准入、审批及预算，支持原请求回放和恢复。 |
 | [harness_state.py](scripts/harness_state.py) | SQLite 持久化派单请求、合并审批、预算与跨 Run 仓库写锁。 |
 | [permissions.py](scripts/permissions.py) | 核验项目、角色、任务类型、Agent 与仓库权限，隔离构建和测试子进程。 |
@@ -84,12 +89,12 @@ Orca 原生对象包括 Chat（事项上下文）、Run（研发事项）、Task
 
 ## 本机运行
 
-依赖 Orca CLI、Python、`uv`、Git 及 QMD。派单与构建测试使用当前运行端已核验的能力和工具。
+依赖 Orca CLI、已登录的 Agent、Python、`uv` 和 Git。知识维护另需 QMD。派单与构建测试使用当前运行端已核验的能力和工具。
 
-在团队根目录查询项目及知识入口。
+在团队根目录查询已接入项目及知识入口，`project` 取 [projects.json](projects.json) 中的项目 ID。
 
 ```sh
-python3 scripts/project_registry.py bbc-base-java --document MODULES.md
+python3 scripts/project_registry.py "$project" --document MODULES.md
 ```
 
 - [Harness 本机运行手册](workflows/harness-operations.md) — 初始化、派单、审批、模型核验、预算、恢复与巡检。
@@ -97,4 +102,4 @@ python3 scripts/project_registry.py bbc-base-java --document MODULES.md
 - [结构化交接协议](workflows/coordination.md#结构化交接) — Task、Worker 回执和决策信号。
 - [知识维护手册](workflows/knowledge-maintenance.md#命令与维护) — 增量同步、索引和检查点管理。
 
-当前注册项目为 BBC Java 后端（`bbc-base-java`）、BBC Vue 管理端（`bbc-base-vue-m`）、此刻 App Java 后端（`ruoyi-fast-service`）、此刻 App uni-app 前端（`gouwo-uni`）、任务驱动系统 Java 后端（`assess-backend`）、任务驱动系统 MCP 网关（`assess-mcp-gateway`）、任务驱动系统 Vue 前端（`assess-front`）。具体配置以 [projects.json](projects.json) 为准。
+实际项目及基线见 [projects.json](projects.json)。通用包默认没有项目，接入后只检查本机登记项。

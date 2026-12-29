@@ -1,5 +1,7 @@
 # Orca Dev Team 安装与使用
 
+**AI 执行入口**　新机、迁移和本机配置跑偏时，优先按 [AI 安装与恢复手册](AI_INSTALL.md) 执行。给其他人优先使用[通用包](AI_INSTALL.md#1-盘点和备份)。仅配置对方获准的项目和模型。已有环境先盘点和备份，保留派单状态及审批。
+
 适用场景是 macOS 上的 Orca 本机研发团队。先接入一个 Git 项目，用 Orca Home 做只读分析。构建和测试依赖 macOS Seatbelt。飞书、知识同步和定时巡检可按需接入。
 
 [精简使用说明](#精简使用说明) · [切换本机模型](#切换本机模型) · [首次安装](#首次安装) · [接入项目](#接入项目) · [验收与启用](#验收与启用)
@@ -96,7 +98,7 @@ git clone https://github.com/beifei1/orca-dev-team.git "$HOME/orca-team/orca-dev
 cd "$HOME/orca-team/orca-dev-team"
 ```
 
-仓库带原团队项目、审批人和工具路径，派单默认开启。先把 [policies/harness.json](policies/harness.json) 顶层 `local_worker_dispatch_enabled` 改为 `false`。完成验收前保持关闭。后续命令均从团队根目录执行。
+直接克隆可能带原团队项目、审批人和工具路径；请先[生成空白包](AI_INSTALL.md#1-盘点和备份)，使用其中的配置。全新安装时先检查 [policies/harness.json](policies/harness.json) 顶层 `local_worker_dispatch_enabled`，确保为 `false`。完成准入检查前保持关闭。后续命令均从团队根目录执行。
 
 ### 3. 安装匹配版技能
 
@@ -109,6 +111,8 @@ orca skills installed
 默认全局安装到检测到的 Agent。若有跳过或版本冲突，检查提示及已有自定义内容，再决定是否更新。每台执行端都要核对自己的版本。
 
 ## 接入项目
+
+使用通用包时先运行 `uv run --script scripts/portable.py discover`，按[新机配置](AI_INSTALL.md#生成新机配置)选择项目和模型。暂时没有项目就保持空白、关闭派单。以下手工操作适合增量调整或多仓项目。
 
 ### 1. 登记业务仓库
 
@@ -156,7 +160,7 @@ uv run --python 3.12 python scripts/project_registry.py demo-api
 
 ### 3. 配置派单策略
 
-在 [policies/harness.json](policies/harness.json) 中保留顶层预算、监控等设置。首次接入时，复制一个现有项目的完整配置作为模板，然后只保留自己的项目。
+在 [policies/harness.json](policies/harness.json) 中保留顶层预算、监控等设置。空白包用 `portable.py configure` 同时生成项目与策略，已有团队只修改获准项目，保留其余项目的配置。
 
 - `projects` 的键和内部 `project` 都改为 `demo-api`，`repositories` 改成实际 UUID 数组。
 - 按[切换本机模型](#切换本机模型)设置各角色的 `agents`。保留角色的任务类型和授权模式。Analyst、Verifier 只读，Executor 仅在获批范围内写入。运行端用 `local`。
@@ -179,8 +183,8 @@ uv run --python 3.12 python scripts/project_registry.py demo-api
 uv run --script scripts/harness.py init
 uv run --script scripts/validate.py --help
 uv run --script scripts/quality_gate.py --help
-uv run --python 3.12 python -c 'import sys; sys.path.insert(0, "scripts"); import harness; print(list(harness.read_policy()["projects"]))'
-uv run --python 3.12 --with jsonschema==4.26.0 python -m unittest discover -s evaluations
+uv run --script scripts/doctor.py
+uv run --python 3.12 --with jsonschema==4.26.0 python -B -m unittest discover -s evaluations
 ```
 
 确认初始化输出指向 `.harness/state.sqlite3`，策略只列出本机项目。测试通过后，核实 Worker 的工具、文件和凭据隔离、入口约束及用户授权。Harness 负责派单准入，Seatbelt 约束构建和测试子进程。完整 Worker 隔离需在独立执行端或 VM 上验证。
@@ -192,7 +196,7 @@ uv run --python 3.12 --with jsonschema==4.26.0 python -m unittest discover -s ev
 - **机器人**。按[其他机器人](BOTS.md#其他机器人)配置知识库管理员、运维管理和工作区清理。
 
 - **知识库**。安装 QMD，核对 `command -v qmd` 和 `qmd --version`。在 [policies/qmd.json](policies/qmd.json) 更新可执行文件、版本、项目 ID、Repo UUID、本地稳定 ref、完整基线 SHA 及文档白名单。用 `git -C "$repo" rev-parse refs/remotes/origin/main` 核实本地版本。配置知识目录、Collection、索引和配置文件路径，核对配置文件的 SHA-256（`shasum -a 256 ~/.config/qmd/index.yml`）。由独立知识库管理员按[知识维护手册](workflows/knowledge-maintenance.md)执行。
-- **巡检**。先执行 `uv run --python 3.12 python -B scripts/maintenance.py`。需要每 15 分钟巡检时，复制 [LaunchAgent 模板](schedules/local.orca.harness-maintenance.plist) 到 `~/Library/LaunchAgents/`，更新 Python、脚本、工作目录、PATH、ORCA_CLI_COMMAND 和日志绝对路径。用 `plutil -lint` 检查副本，再用 `launchctl bootstrap "gui/$(id -u)" "$plist"` 加载，`plist` 指向副本。巡检和知识同步各自运行。
+- **巡检**。先执行 `uv run --python 3.12 python -B scripts/maintenance.py`。需要每 15 分钟巡检时按[集中巡检](AI_INSTALL.md#9-集中巡检)生成并验证本机 plist。通用模板没有执行路径，不能直接加载。
 - **发布与清理**。原仓库的生产发布规则限定特定仓库、分支及 Jenkins Job。新团队启用前须重新核实目标、授权和独立 Bot 绑定。见[发布](workflows/release.md)及[交付](workflows/delivery.md)。
 
 ## 常见问题
