@@ -4,6 +4,8 @@
 
 [精简使用说明](#精简使用说明) · [切换本机模型](#切换本机模型) · [首次安装](#首次安装) · [接入项目](#接入项目) · [验收与启用](#验收与启用)
 
+**机器人配置** · [飞书扫码接入](BOTS.md#扫码接入) · [手动配置权限和事件](BOTS.md#手动接入) · [新增其他机器人](BOTS.md#其他机器人) · [排查无回复](BOTS.md#常见问题)
+
 ## 精简使用说明
 
 1. 打开 Orca，进入 Home 中绑定团队规则的研发总监会话。每个独立事项单独发起，追问和补充留在原支线。
@@ -167,7 +169,7 @@ uv run --python 3.12 python scripts/project_registry.py demo-api
 
 > 你是研发总监。先读取 ~/orca-team/orca-dev-team/AGENTS.md，按 Coordinator 角色和当前阶段加载规则。使用本机匹配版 orca-cli 和 orchestration。按项目注册表核实仓库和授权，派单走 Harness，结果回原会话。
 
-核对 [roles/coordinator.md](roles/coordinator.md) 和 [workflows/intake.md](workflows/intake.md) 中的名称、来源和绑定。仅用 Home 时可跳过飞书。接入飞书时另行安装并配置 Feishu Agent Bridge，核实 Bot、工作区和会话绑定。私聊用户及群内 @ 机器人的成员均可发起登记项目的日常研发，启用前确认该范围符合团队授权。
+核对 [roles/coordinator.md](roles/coordinator.md) 和 [workflows/intake.md](workflows/intake.md) 中的名称、来源和绑定。仅用 Home 时可跳过飞书。接入飞书时按[机器人配置步骤](BOTS.md)安装插件、绑定工作区并测试私聊和群聊。私聊用户及群内 @ 机器人的成员均可发起登记项目的日常研发，启用前确认该范围符合团队授权。
 
 ## 验收与启用
 
@@ -186,6 +188,8 @@ uv run --python 3.12 --with jsonschema==4.26.0 python -m unittest discover -s ev
 获放行后将 `local_worker_dispatch_enabled` 改为 `true`。用[精简使用说明](#精简使用说明)的只读示例试跑，核对原支线、Run、Task、Worker 回执及实际模型。确认分析结果有源码依据，再按授权扩展到开发和验证。
 
 ## 可选配置
+
+- **机器人**。按[其他机器人](BOTS.md#其他机器人)配置知识库管理员、运维管理和工作区清理。
 
 - **知识库**。安装 QMD，核对 `command -v qmd` 和 `qmd --version`。在 [policies/qmd.json](policies/qmd.json) 更新可执行文件、版本、项目 ID、Repo UUID、本地稳定 ref、完整基线 SHA 及文档白名单。用 `git -C "$repo" rev-parse refs/remotes/origin/main` 核实本地版本。配置知识目录、Collection、索引和配置文件路径，核对配置文件的 SHA-256（`shasum -a 256 ~/.config/qmd/index.yml`）。由独立知识库管理员按[知识维护手册](workflows/knowledge-maintenance.md)执行。
 - **巡检**。先执行 `uv run --python 3.12 python -B scripts/maintenance.py`。需要每 15 分钟巡检时，复制 [LaunchAgent 模板](schedules/local.orca.harness-maintenance.plist) 到 `~/Library/LaunchAgents/`，更新 Python、脚本、工作目录、PATH、ORCA_CLI_COMMAND 和日志绝对路径。用 `plutil -lint` 检查副本，再用 `launchctl bootstrap "gui/$(id -u)" "$plist"` 加载，`plist` 指向副本。巡检和知识同步各自运行。
