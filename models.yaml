@@ -30,8 +30,8 @@ routes:
       effort: default
     - scenario: 前端页面或 UI
       agent: antigravity
-      model_id: gemini-4-neon
-      effort: high
+      model_id: gemini-4-carbon
+      effort: medium
     - scenario: 复杂后端、事务、并发或跨仓重构
       agent: codex
       model_id: gpt-6.2-sol
